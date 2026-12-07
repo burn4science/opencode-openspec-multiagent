@@ -1,15 +1,27 @@
 # OpenCode OpenSpec Multi-Agent
 
-This repository holds my OpenCode setup: the global agent instructions, agent definitions, and skills.
+This is my AI coding harness: a multi-agent team combined with the [OpenSpec](https://openspec.dev) specification framework, driven by specialized skills. It is built for [OpenCode](https://opencode.ai) (other agent tools that read `~/.agents/` can run it too, but that is untested).
 
-The workflow uses [OpenSpec](https://openspec.dev) as the source of truth for product and architecture requirements. The agents talk to each other in a fixed loop: clarify the requirements, agree on a spec, implement it, review it, verify it, then document it. Code never gets written before a spec exists.
+It requires current tooling, no legacy: the latest `openspec` program (2.x) and OpenCode V2. Keep the `openspec-*` skills current with `openspec update`.
 
-`@architect` is the single coordinator. Every dispatch, report, piece of feedback, and escalation passes through it, so every decision lands in the main conversation where you can see and veto it. The only direct channel between agents is `@repo-scout`: a stateless, read-only repository scan that any agent may call as a lookup.
+OpenSpec is the source of truth for product and architecture requirements. The agents work in a fixed loop:
 
-This repo is a fork of `pbarvinko/opencode-openspec-multiagent`, rewritten for the current OpenCode layout. Credits are at the end.
+```
+clarify requirements > write specs > implement > review > verify > document
+```
+Code never gets written before a spec exists.
+
+My agents are all female.
+
+The primary agent `@architect` is the single coordinator. She orchestrates the subagents in the team. Every dispatch, report, piece of feedback, and escalation passes through her, so every decision lands in the main conversation where one can see and veto it. The only direct channel between (sub-)agents is `@repo-scout`: a stateless, read-only repository scanner that any (sub-)agent may call as a lookup.
+
+You, however, may call any agent directly at any time (e.g. `@documenter <change-name>`).
+
+This repo is a fork of `pbarvinko/opencode-openspec-multiagent` - credits at the end.
 
 ## Table of Contents
 
+- [The 3 layers](#the-three-layers)
 - [What this repo is](#what-this-repo-is)
 - [Setup on a new machine](#setup-on-a-new-machine)
 - [Usage](#usage)
@@ -17,6 +29,57 @@ This repo is a fork of `pbarvinko/opencode-openspec-multiagent`, rewritten for t
 - [Adding and updating skills](#adding-and-updating-skills)
 - [What this repo does not cover](#what-this-repo-does-not-cover)
 - [Credits](#credits)
+
+## The 3 layers
+
+The harness separates 3 concerns.
+
+### 1. Workflow: OpenSpec
+
+OpenSpec defines *what* happens:
+- the loop,
+- the artifacts of a change (proposal, specs, design, tasks),
+- and the gates between the phases: your approval before implementation, review and verification before archiving.
+
+The workflow itself is not implemented here - it comes from the `openspec` program, a command installed on the machine that manages the `openspec/` folder in each project. The `openspec-*` skills package is what each workflow phase is linked to, so an agent can run it.
+
+To update them:
+
+```
+openspec update
+```
+
+### 2. Execution: the agent team
+
+The multi-agent team defines *who* does it. Each agent owns one responsibility in the workflow:
+
+| Agent | Responsibility |
+|---|---|
+| `@architect` | Your point of contact. Orchestrates the whole loop: explores, proposes, verifies, archives. Owns the specs. |
+| `@developer` | Implements the change. Runs the checks. |
+| `@code-reviewer` | Reviews the implementation. Approves or requests changes. |
+| `@documenter` | Documents what was implemented. |
+| `@repo-scout` | The repository intelligence (read-only). |
+
+They talk to each other in a defined way: every subagent reports to and receives its tasks from the central orchestrating primary agent `@architect` - apart from the read-only `@repo-scout` lookup described next. So every step, report, and decision shows up in the main chat, where you can see it and stop it.
+
+One exception: any agent (and you) may ask `@repo-scout` a question about the codebase. That is a read-only lookup, not a decision.
+
+The sequence diagram in [Usage](#usage) shows the exact flow.
+
+Who can call whom directly:
+
+| Caller | May call directly |
+|---|---|
+| You | any agent, including `@documenter <change-name>` and `@repo-scout` |
+| `@architect` | every subagent |
+| Any subagent | `@architect`, and `@repo-scout` as a read-only lookup - no other subagent |
+
+### 3. Know How: the skills
+
+The skills define *how well* the work is done. A skill is a set of expert instructions - best practices of coding languages, testing patterns, tool and API conventions - that an agent loads when a task matches. This helps to keep the quality of the work high and consistent.
+
+The `openspec-*` skills come with the official `openspec` CLI.
 
 ## What this repo is
 
@@ -42,14 +105,14 @@ So this directory *is* the configuration. It only needs to sit at `~/.agents`. T
   node --version
   ```
 
-  - Node is needed because the OpenSpec CLI and the skills CLI (`npx skills`) below are npm packages.
-- The [OpenSpec CLI](https://openspec.dev), which provides the `openspec` command the workflow uses:
+  - Node is needed because the `openspec` program and the skills installer (`npx skills`) are npm packages.
+- [OpenSpec CLI](https://openspec.dev) (= the `openspec` commands to create and manage specs and changes):
 
   ```bash
   npm install -g @fission-ai/openspec
   ```
 
-### Install
+### Installation
 
 Clone the repo straight into `~/.agents`:
 
@@ -57,7 +120,7 @@ Clone the repo straight into `~/.agents`:
 git clone https://github.com/burn4science/opencode-openspec-multiagent.git ~/.agents
 ```
 
-Start OpenCode anywhere. Nothing else to configure.
+Start OpenCode anywhere and see the agents and skills.
 
 ### Configure OpenCode itself
 
@@ -73,7 +136,7 @@ If the project has no OpenSpec setup yet, run this once in the project root:
 openspec init
 ```
 
-Then describe what you want. `@architect` follows the same loop every time:
+Then describe what you want. `@architect` follows the same loop every time. Each step names all three layers at once: the OpenSpec workflow step, the agent responsible for it, and the skill that guides it:
 
 1. **Explore.** `@architect` asks questions until the intent is clear, using the `openspec-explore` skill. If the repo is unfamiliar, it calls `@repo-scout`, which scans the project and writes `ARCHITECTURE.md`.
 2. **Propose.** Once the intent is clear, `@architect` writes the change spec with the `openspec-propose` skill.
@@ -84,9 +147,8 @@ Then describe what you want. `@architect` follows the same loop every time:
 7. **Document.** `@architect` calls `@documenter`, which updates the `README.md` and `AGENTS.md` files of the touched modules.
 8. **Archive.** `@architect` suggests archiving the change with the `openspec-archive-change` skill, then returns control to you.
 
-You can also call `@documenter <change-name>` or `@repo-scout` directly at any time.
+You can call any agent directly at any time, outside the loop - for example `@documenter <change-name>` or `@repo-scout`.
 
-The same loop as a message sequence (who talks to whom, in order). Everything routes through `@architect`; the only direct subagent channel is the `@repo-scout` lookup (any agent may call it; the diagram shows the architect's call for brevity):
 
 ```mermaid
 sequenceDiagram
@@ -131,9 +193,9 @@ sequenceDiagram
 |---|---|
 | `AGENTS.md` | Global instructions for every session. My conventions: language, tooling, config handling, and the rule to never commit without my go-ahead. |
 | `agents/` | The agent definitions in Markdown with YAML frontmatter: `architect` (primary), and `developer`, `code-reviewer`, `documenter`, `repo-scout` (subagents). The frontmatter uses V1-style fields (`mode`, `model`, `temperature`, `tools`); OpenCode V2 translates them automatically. Note that `temperature` has no effect in V2 - set it on a model variant instead if you want it. |
-| `agents-vibe/` | The same agents as TOML files for the Mistral Vibe CLI. That CLI takes agent definitions in TOML, not in Markdown with YAML frontmatter, so the agents were transferred here. One TOML file per agent, with display name, description, an `active_model`, and the full instructions. |
+| `agents-vibe/` | The same agents as TOML files, for the Mistral Vibe app. That tool reads TOML definitions, not Markdown with YAML frontmatter, so the definitions were copied here. One TOML file per agent, with display name, description, an `active_model`, and the full instructions. |
 | `skills/` | The installed skills, each in its own folder with a `SKILL.md`. |
-| `.skill-lock.json` | Lock file for the skills.sh CLI. It tracks the skills installed from GitHub sources. |
+| `.skill-lock.json` | Lock file written by the skills installer. It records which skills were downloaded from which GitHub source. |
 
 ## Adding and updating skills
 
@@ -141,13 +203,13 @@ Three methods are in use here. Pick the one that fits the source.
 
 ### From the skills.sh registry
 
-The Skills CLI is the package manager for the open agent skills ecosystem. It runs the `skills` npm package through `npx skills`, and you can browse the skills at [skills.sh](https://skills.sh/).
+The skills installer (`npx skills`, from [skills.sh](https://skills.sh/)) works like a package manager for skills: it downloads them from GitHub into `skills/`.
 
 Three things work together here:
 
-- **The CLI** (`npx skills`) is the tool that finds and installs skills from GitHub. Each install writes an entry to `.skill-lock.json`.
-- **`find-skills`** is a skill in this repo that teaches an agent how to use the CLI. It came from `vercel-labs/skills`, installed by that same CLI. When you ask an agent "is there a skill for X", it loads `find-skills` and runs the commands below.
-- **`.skill-lock.json`** is the record the CLI keeps of what it installed.
+- **The installer** (`npx skills`) downloads skills from GitHub. Each download is recorded in `.skill-lock.json`.
+- **`find-skills`** is a skill that teaches an agent how to use the installer. Ask an agent "is there a skill for X?" and it loads `find-skills` and runs the commands below.
+- **`.skill-lock.json`** is the record of what the installer has downloaded.
 
 ```bash
 npx skills find <query>
@@ -155,11 +217,11 @@ npx skills add <owner>/<repo>
 npx skills update
 ```
 
-Every skill installed through the CLI gets an entry in the lock, keyed by skill name with its GitHub source - for example `adhd` from `UditAkhourii/adhd`, or the `openspec-*` family from `Fission-AI/OpenSpec`. Read `.skill-lock.json` for the current set.
+Every skill the installer downloads gets an entry in the lock, with its name and GitHub source - for example `adhd` from `UditAkhourii/adhd`, or the `openspec-*` family from `Fission-AI/OpenSpec`. Read `.skill-lock.json` for the current set.
 
-### OpenSpec skills: updated by `openspec update`, not the skills CLI
+### The `openspec-*` skills: updated by the `openspec` program itself
 
-The `openspec-*` skill folders are owned by the OpenSpec CLI. Choose the workflow set with `openspec config profile`, then apply it with `openspec update`. That command installs the selected workflows and prunes deselected ones, so do not install or remove OpenSpec skills with `npx skills add` / `npx skills update` - the two updaters would fight over the same folders. The lock entries stay as a record of where the skills came from; `npx skills update` finds them already current and moves on.
+The `openspec-*` skill folders belong to the `openspec` program, not to the skills installer. Pick which workflow steps you want with `openspec config profile`, then apply the choice with `openspec update`: it installs the selected ones and removes the rest. Do not add or remove `openspec-*` skills with `npx skills` - the two tools would overwrite each other. The lock entries only record where the skills originally came from; `npx skills update` sees they are already current and leaves them alone.
 
 ### Copy a skill folder by hand
 
