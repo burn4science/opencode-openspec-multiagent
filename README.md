@@ -1,10 +1,10 @@
-# OpenCode OpenSpec Multi-Agent
+# OpenCode + OpenSpec + Multi-Agent
 
 > My multi-agent coding harness: an OpenCode multi-agent team that executes the OpenSpec workflow, guided by specialized skills.
 
-Note: my agents are all female. 🤖💁🏼‍♀️ But I've got no good reason.
+> **Built for OpenCode V2.** This harness targets the current OpenCode V2 agent layout and the latest `openspec` CLI (2.x). V1 setups are not supported. Concrete versions in [Setup](#setup-on-a-new-machine).
 
-Built for [OpenCode](https://opencode.ai) (other agent tools that read `~/.agents/` may run it too, untested). Requires current tooling, no legacy: OpenCode V2 and the latest `openspec` CLI (2.x) - concrete versions in [Setup](#setup-on-a-new-machine).
+Built for [OpenCode](https://opencode.ai) (other agent tools that read `~/.agents/` may run it too, untested).
 
 ## Table of Contents
 
@@ -47,11 +47,13 @@ Who can call whom:
 
 | Caller | May call directly |
 |---|---|
-| You | any agent, e.g. `@documenter <change-name>` |
+| You | any agent, e.g. `@architect (...)` or `@documenter <change-name>` |
 | `@architect` | every subagent |
-| Any subagent | `@architect`, plus `@repo-scout` as a read-only lookup - no other subagent |
+| Any subagent | `@architect`, plus `@repo-scout` as a read-only lookup - no other subagent! |
 
 Every dispatch, report, and decision therefore lands in the main conversation, where you can see and veto it. The exact flow is the sequence diagram in [Usage](#usage).
+
+**Note:** my agents are all female. 🤖💁🏼‍♀️ But I've got no good reason for that.
 
 ### 3. Know-how: the skills
 
@@ -96,7 +98,7 @@ Start OpenCode anywhere. Agents and skills are usable immediately.
 | Path | What it is |
 |---|---|
 | `AGENTS.md` | Global instructions for every chat session: language, tooling, config handling, etc. |
-| `agents/` | Agent definitions in Markdown with YAML frontmatter. The V1-style fields (`mode`, `model`, `temperature`, `tools`) are auto-translated by OpenCode V2 - note `temperature` has no effect in V2, set it on a model variant instead. |
+| `agents/` | Agent definitions in Markdown with OpenCode V2 frontmatter: `mode`, `model`, and a `permissions` list scoping each agent to its role. |
 | `agents-vibe/` | The same agents as TOML files, for the Mistral Vibe app, which reads TOML instead of Markdown frontmatter. One file per agent. |
 | `skills/*/SKILL.md` | The installed skills, one folder per skill, each with a `SKILL.md`. |
 | `.skill-lock.json` | Lock file written by the skills installer. It records which skills were downloaded from which GitHub source. |

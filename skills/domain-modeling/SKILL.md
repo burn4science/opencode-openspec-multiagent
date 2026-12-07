@@ -1,6 +1,6 @@
 ---
 name: domain-modeling
-description: Build and sharpen a project's domain model in GLOSSARY.md. Use when discussing codebase terminology or writing or editing GLOSSARY.md. This project uses OpenSpec instead of ADRs: decisions live in openspec/changes/<name>/.
+description: "Build and sharpen a project's domain model in GLOSSARY.md. Use when discussing codebase terminology or writing or editing GLOSSARY.md. This project uses OpenSpec instead of ADRs: decisions live in openspec/changes/<name>/."
 ---
 
 # Domain Modeling
