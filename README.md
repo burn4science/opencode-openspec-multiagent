@@ -2,7 +2,9 @@
 
 This repository holds my OpenCode setup: the global agent instructions, agent definitions, and skills.
 
-The workflow uses [OpenSpec](https://openspec.dev) as the source of truth for product and architecture requirements. The agents talk to each other in a fixed loop: clarify the requirements, agree on a spec, implement it, review it, then document it. Code never gets written before a spec exists.
+The workflow uses [OpenSpec](https://openspec.dev) as the source of truth for product and architecture requirements. The agents talk to each other in a fixed loop: clarify the requirements, agree on a spec, implement it, review it, verify it, then document it. Code never gets written before a spec exists.
+
+`@architect` is the single coordinator. Every dispatch, report, piece of feedback, and escalation passes through it, so every decision lands in the main conversation where you can see and veto it. The only direct channel between agents is `@repo-scout`: a stateless, read-only repository scan that any agent may call as a lookup.
 
 This repo is a fork of `pbarvinko/opencode-openspec-multiagent`, rewritten for the current OpenCode layout. Credits are at the end.
 
@@ -78,13 +80,13 @@ Then describe what you want. `@architect` follows the same loop every time:
 3. **Approval gate.** Implementation starts only after you type `approved`.
 4. **Implement.** `@developer` implements the change with the `openspec-apply-change` skill and runs the project's checks.
 5. **Review.** `@code-reviewer` reviews the change and either approves or sends change requests back to `@architect`. `@architect` evaluates them, forwards the feedback to `@developer`, and the loop repeats until the review passes.
-6. **Final review.** `@architect` reviews the implementation against the architectural principles itself before anything else happens.
+6. **Verify.** `@architect` runs the `openspec-verify-change` skill: a report-only check of the implementation against the change's artifacts (completeness, correctness, coherence). CRITICAL issues go back to `@developer` through `@architect` and the loop repeats; warnings and suggestions are recommendations, not blockers. On top of the report, `@architect` keeps its own final judgment that the solution is architecturally sound.
 7. **Document.** `@architect` calls `@documenter`, which updates the `README.md` and `AGENTS.md` files of the touched modules.
 8. **Archive.** `@architect` suggests archiving the change with the `openspec-archive-change` skill, then returns control to you.
 
 You can also call `@documenter <change-name>` or `@repo-scout` directly at any time.
 
-The same loop as a message sequence (who talks to whom, in order):
+The same loop as a message sequence (who talks to whom, in order). Everything routes through `@architect`; the only direct subagent channel is the `@repo-scout` lookup (any agent may call it; the diagram shows the architect's call for brevity):
 
 ```mermaid
 sequenceDiagram
@@ -112,7 +114,12 @@ sequenceDiagram
         A->>R: re-review
     end
     R-->>A: approved
-    A->>A: final validation
+    A->>A: openspec-verify-change (report-only) + final judgment
+    opt CRITICAL verification issues
+        A->>Dev: forward critical issues
+        Dev-->>A: completion report
+        A->>R: re-review
+    end
     A->>Doc: task: document
     Doc-->>A: report
     A-->>You: suggest archive, done
@@ -123,9 +130,9 @@ sequenceDiagram
 | Path | What it is |
 |---|---|
 | `AGENTS.md` | Global instructions for every session. My conventions: language, tooling, config handling, and the rule to never commit without my go-ahead. |
-| `agents/` | Five agent definitions in Markdown with YAML frontmatter: `architect` (primary), and `developer`, `code-reviewer`, `documenter`, `repo-scout` (subagents). The frontmatter sets mode, model, temperature, and tool access. |
+| `agents/` | The agent definitions in Markdown with YAML frontmatter: `architect` (primary), and `developer`, `code-reviewer`, `documenter`, `repo-scout` (subagents). The frontmatter uses V1-style fields (`mode`, `model`, `temperature`, `tools`); OpenCode V2 translates them automatically. Note that `temperature` has no effect in V2 - set it on a model variant instead if you want it. |
 | `agents-vibe/` | The same agents as TOML files for the Mistral Vibe CLI. That CLI takes agent definitions in TOML, not in Markdown with YAML frontmatter, so the agents were transferred here. One TOML file per agent, with display name, description, an `active_model`, and the full instructions. |
-| `skills/` | The 39 skills, each in its own folder with a `SKILL.md`. |
+| `skills/` | The installed skills, each in its own folder with a `SKILL.md`. |
 | `.skill-lock.json` | Lock file for the skills.sh CLI. It tracks the skills installed from GitHub sources. |
 
 ## Adding and updating skills
@@ -148,16 +155,15 @@ npx skills add <owner>/<repo>
 npx skills update
 ```
 
-The lock currently tracks these 9 sources:
+Every skill installed through the CLI gets an entry in the lock, keyed by skill name with its GitHub source - for example `adhd` from `UditAkhourii/adhd`, or the `openspec-*` family from `Fission-AI/OpenSpec`. Read `.skill-lock.json` for the current set.
 
-- `adhd` from `UditAkhourii/adhd`
-- `find-skills` from `vercel-labs/skills`
-- `asd-ste100` from `danyuchn/asd-ste100-skill`
-- the six OpenSpec skills (`openspec`, `openspec-apply-change`, `openspec-archive-change`, `openspec-explore`, `openspec-propose`, `openspec-sync-specs`) from `Fission-AI/OpenSpec`
+### OpenSpec skills: updated by `openspec update`, not the skills CLI
+
+The `openspec-*` skill folders are owned by the OpenSpec CLI. Choose the workflow set with `openspec config profile`, then apply it with `openspec update`. That command installs the selected workflows and prunes deselected ones, so do not install or remove OpenSpec skills with `npx skills add` / `npx skills update` - the two updaters would fight over the same folders. The lock entries stay as a record of where the skills came from; `npx skills update` finds them already current and moves on.
 
 ### Copy a skill folder by hand
 
-Most of the 39 skills were added this way. Copy the skill folder into `skills/` so that it contains a `SKILL.md`. Skills added by hand are not in `.skill-lock.json`, so `npx skills update` does not touch them.
+Most skills were added this way. Copy the skill folder into `skills/` so that it contains a `SKILL.md`. Skills added by hand are not in `.skill-lock.json`, so `npx skills update` does not touch them.
 
 ### Write your own skill
 
