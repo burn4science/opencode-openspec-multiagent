@@ -1,0 +1,115 @@
+{
+  "version": 3,
+  "skills": {
+    "adhd": {
+      "source": "UditAkhourii/adhd",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/UditAkhourii/adhd.git",
+      "skillPath": "skills/adhd/SKILL.md",
+      "skillFolderHash": "20295ca5b738965bcae4385db387faf2bfb8fc1e",
+      "installedAt": "2026-07-27T15:21:40.518Z",
+      "updatedAt": "2026-07-27T15:21:40.518Z"
+    },
+    "find-skills": {
+      "source": "vercel-labs/skills",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/vercel-labs/skills.git",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "skillFolderHash": "76a98a285cb0434f3d39e1a873823556330e398b",
+      "installedAt": "2026-07-27T15:21:59.747Z",
+      "updatedAt": "2026-07-27T15:21:59.747Z"
+    },
+    "asd-ste100": {
+      "source": "danyuchn/asd-ste100-skill",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/danyuchn/asd-ste100-skill.git",
+      "commit": "d714e5364e16825dbb6fe7194671d6a435e9fb3f",
+      "skillPath": "SKILL.md",
+      "skillFolderHash": "d714e5364e16825dbb6fe7194671d6a435e9fb3f",
+      "installedAt": "2026-11-27T11:24:30.485Z",
+      "updatedAt": "2026-11-27T11:24:30.485Z"
+    },
+    "openspec": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
+      "ref": "v2.3.0",
+      "skillPath": "skills/openspec/SKILL.md",
+      "skillFolderHash": "6d9d595da82e527b4092a6b60725777b55979d6c",
+      "installedAt": "2026-12-04T20:25:15.874Z",
+      "updatedAt": "2026-12-04T20:27:17.982Z"
+    },
+    "openspec-apply-change": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
+      "ref": "v2.3.0",
+      "skillPath": "skills/openspec-apply-change/SKILL.md",
+      "skillFolderHash": "7f066f7643b93178699f12c54cc39a383c7f6636",
+      "installedAt": "2026-12-04T20:25:15.874Z",
+      "updatedAt": "2026-12-04T20:27:17.982Z"
+    },
+    "openspec-archive-change": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
+      "ref": "v2.3.0",
+      "skillPath": "skills/openspec-archive-change/SKILL.md",
+      "skillFolderHash": "2fabf307bf036912858353e187a37e8582f82a41",
+      "installedAt": "2026-12-04T20:25:15.874Z",
+      "updatedAt": "2026-12-04T20:27:17.982Z"
+    },
+    "openspec-explore": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
+      "ref": "v2.3.0",
+      "skillPath": "skills/openspec-explore/SKILL.md",
+      "skillFolderHash": "5137b688da7a17802b03f089b9527c9b25e68831",
+      "installedAt": "2026-12-04T20:25:15.874Z",
+      "updatedAt": "2026-12-04T20:27:17.982Z"
+    },
+    "openspec-propose": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
+      "ref": "v2.3.0",
+      "skillPath": "skills/openspec-propose/SKILL.md",
+      "skillFolderHash": "1e4dd06920b53bc2dc472c7f4e1bc35faf0f24db",
+      "installedAt": "2026-12-04T20:25:15.874Z",
+      "updatedAt": "2026-12-04T20:27:17.982Z"
+    },
+    "openspec-sync-specs": {
+      "source": "Fission-AI/OpenSpec",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
+      "ref": "v2.3.0",
+      "skillPath": "skills/openspec-sync-specs/SKILL.md",
+      "skillFolderHash": "ab06cff36070bf203933e3096c355f53231401b6",
+      "installedAt": "2026-12-04T20:25:15.874Z",
+      "updatedAt": "2026-12-04T20:27:17.982Z"
+    }
+  },
+  "dismissed": {
+    "findSkillsPrompt": true
+  },
+  "lastSelectedAgents": [
+    "amp",
+    "cline",
+    "codex",
+    "cursor",
+    "droid",
+    "fx",
+    "gemini-cli",
+    "github-copilot",
+    "kilo",
+    "kimi-code-cli",
+    "opencode",
+    "pi",
+    "warp",
+    "zed",
+    "claude-code",
+    "hermes-agent",
+    "mistral-vibe"
+  ]
+}
