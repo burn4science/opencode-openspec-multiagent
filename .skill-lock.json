@@ -54,131 +54,131 @@
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec/SKILL.md",
-      "skillFolderHash": "6d9d595da82e527b4092a6b60725777b55979d6c",
+      "skillFolderHash": "e26caba2ff68d750aba21dfdc33076518d51255d",
       "installedAt": "2026-12-04T20:25:15.874Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-apply-change": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-apply-change/SKILL.md",
-      "skillFolderHash": "7f066f7643b93178699f12c54cc39a383c7f6636",
+      "skillFolderHash": "a6d101c33afebfe583f2382acb0d992676e0c7f7",
       "installedAt": "2026-12-04T20:25:15.874Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-archive-change": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-archive-change/SKILL.md",
-      "skillFolderHash": "2fabf307bf036912858353e187a37e8582f82a41",
+      "skillFolderHash": "9c820e6e8301620560e480b69289b20a9c94f93d",
       "installedAt": "2026-12-04T20:25:15.874Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-explore": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-explore/SKILL.md",
-      "skillFolderHash": "5137b688da7a17802b03f089b9527c9b25e68831",
+      "skillFolderHash": "a122e25677ac7acd31ea5c973d5c9b5f96db6c36",
       "installedAt": "2026-12-04T20:25:15.874Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-propose": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-propose/SKILL.md",
-      "skillFolderHash": "1e4dd06920b53bc2dc472c7f4e1bc35faf0f24db",
+      "skillFolderHash": "fb31ea4a9f7696cf9bb74d029e8249fabb8a9424",
       "installedAt": "2026-12-04T20:25:15.874Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-sync-specs": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-sync-specs/SKILL.md",
-      "skillFolderHash": "ab06cff36070bf203933e3096c355f53231401b6",
+      "skillFolderHash": "a1fee0ebcb41b64780fd7279eb71ae935bba8d12",
       "installedAt": "2026-12-04T20:25:15.874Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-bulk-archive-change": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-bulk-archive-change/SKILL.md",
-      "skillFolderHash": "589f6007fec4ee24eb532646862062592265adf3",
+      "skillFolderHash": "ed5106492e6943a4f2595561ded9f2c67d3732cc",
       "installedAt": "2026-12-07T16:20:30.993Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-continue-change": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-continue-change/SKILL.md",
-      "skillFolderHash": "a2bda30e14b7a19ed8996c25a9f521090480d8ed",
+      "skillFolderHash": "95ed59fb56947ac92bbd6bd9d5f9f9a82441a1c7",
       "installedAt": "2026-12-07T16:20:30.993Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-ff-change": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-ff-change/SKILL.md",
-      "skillFolderHash": "007441f5ab209c9153841c1ab7117248ff3b51e0",
+      "skillFolderHash": "2968d97d5b677b632a095543a2319f3b0c707d70",
       "installedAt": "2026-12-07T16:20:30.993Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-new-change": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-new-change/SKILL.md",
-      "skillFolderHash": "cf5b624d9f13f181ee05754cf18442a3f899666b",
+      "skillFolderHash": "625605f77db34602f631dbb80feb4d06cf53df40",
       "installedAt": "2026-12-07T16:20:30.993Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-onboard": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-onboard/SKILL.md",
-      "skillFolderHash": "ede556796d26387f1f0d4db89b9cfddc9b812f59",
+      "skillFolderHash": "dd356e9054f21e6b694591822172b92d2928b401",
       "installedAt": "2026-12-07T16:20:30.993Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-update-change": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-update-change/SKILL.md",
-      "skillFolderHash": "52893a59c8e7d457a8339d88d66ee42452ce1e94",
+      "skillFolderHash": "97f98e4e90bcdb707a73e265531bb141a8bdd726",
       "installedAt": "2026-12-07T16:20:30.993Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     },
     "openspec-verify-change": {
       "source": "Fission-AI/OpenSpec",
       "sourceType": "github",
       "sourceUrl": "https://github.com/Fission-AI/OpenSpec.git",
-      "ref": "v2.3.0",
+      "ref": "v2.4.1",
       "skillPath": "skills/openspec-verify-change/SKILL.md",
-      "skillFolderHash": "886109550c8cf2dbaf1edc147deba9c2061ee8c2",
+      "skillFolderHash": "8d636ba82fecda0c1c9a29c9bc398d2a5d55ff70",
       "installedAt": "2026-12-07T16:20:30.993Z",
-      "updatedAt": "2026-12-07T16:20:30.993Z"
+      "updatedAt": "2026-12-18T14:22:05.029Z"
     }
   },
   "version": 3
