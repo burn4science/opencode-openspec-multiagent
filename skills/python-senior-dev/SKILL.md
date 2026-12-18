@@ -4,7 +4,7 @@ description: Expert Python senior developer skill covering state-of-the-art best
 metadata:
   creator: Stefan Grandl
   author: Stefan Grandl  
-  version: 1.1.0
+  version: 1.2.0
 ---
 
 # Python Senior Developer Skill
@@ -15,6 +15,7 @@ For deep guidance, read the relevant reference file before responding:
 - Architecture & design patterns → `references/architecture.md`
 - Testing strategy → `references/testing.md`
 - Docker & infrastructure → `references/docker_infra.md`
+- Container image optimization → `references/containers.md` (read only when creating/optimizing images or debugging native-extension errors)
 - MLOps, AI & LLM patterns → `references/mlops_ai.md`
 
 Always follow the principles KISS, YAGNI, DRY and SRP!
@@ -371,9 +372,11 @@ Read `references/mlops_ai.md` for BentoML deployment, LLM patterns, and MLOps li
 Read `references/docker_infra.md` for full Dockerfile and compose patterns.
 Core rules:
 
-- **All** Docker files live under `docker/` - Dockerfile amd compose files.
+- **All** Docker files live under `docker/` - Dockerfile and compose files.
+- **Never Alpine for Python** - musl breaks many wheels (numpy, pandas, scipy); always `python:3.12-slim`.
 - Build context is always set explicitly: `context: ..` in compose (one level up), or `docker compose -f docker/docker-compose.yaml` from root.
 - In nested workspaces the `docker/` folder may be deeper - the principle holds: co-locate all container config.
+- Image size, C extensions, distroless → `references/containers.md`.
 
 ---
 
