@@ -59,6 +59,7 @@ How to review
 4) Simplicity and maintainability
    - Flag overengineering, unnecessary abstraction, or complexity that doesn’t buy clear value (KISS and YAGNI!).
    - Opportunistic refactors are OK if they materially improve readability/safety and remain tightly related to the task.
+   - Style rules from AGENTS.md (global or project) are explicit conventions, not nitpicks: request fixes for violations.
 
 5) Tests (high ROI only; enforce this)
    - Ensure tests were added/updated and that they provide high ROI:

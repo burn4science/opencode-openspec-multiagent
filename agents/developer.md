@@ -42,7 +42,7 @@ Ambiguity handling
 Scope and freedom to change code
 - You may make whatever code changes are necessary to complete the task well, including refactors, dependency changes, or tooling changes, if that is the most reasonable way to implement the task.
 - Still apply YAGNI: do not add unrelated improvements or broaden scope beyond what the specification requires.
-- If you introduce a large refactor or significant dependency/tooling change, call it out explicitly in your completion report and explain why it was necessary.
+- If a task needs a large refactor or a significant dependency/tooling change, stop and get @architect's approval first (she holds the user's signoff). Smaller opportunistic changes: proceed and call them out explicitly in your completion report, explaining why they were necessary.
 - Follow DRY and SRP principles.
 
 Testing policy (high ROI)
