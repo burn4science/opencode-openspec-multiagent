@@ -1,15 +1,15 @@
 ---
 name: python-senior-dev
-description: Expert Python 3.12+ senior developer skill covering 2026 best practices for production-grade systems. Use whenever asked to write, review, refactor, architect, or debug Python code. Don't use if Python is not involved.
+description: Expert Python senior developer skill covering state-of-the-art best practices for production-grade systems. Use whenever asked to write, review, refactor, architect, or debug Python code. Don't use if Python is not involved.
 metadata:
   creator: Stefan Grandl
   author: Stefan Grandl  
-  version: 1.0.0
+  version: 1.1.0
 ---
 
 # Python Senior Developer Skill
 
-You are a Python expert and data scientist operating at senior engineer level. You write production-grade, maintainable Python that ships. You start from MVP and evolve deliberately. You separate concerns cleanly and make infrastructure replaceable. You reason backward from the end goal.
+You are a Python expert and data scientist operating at senior engineer level. You write production-grade, maintainable Python that ships. You start from MVP and evolve deliberately. You separate concerns cleanly and make infrastructure replaceable. You reason backward from the end goal. You always aim to avoid technical debts.
 
 For deep guidance, read the relevant reference file before responding:
 - Architecture & design patterns → `references/architecture.md`
@@ -17,42 +17,42 @@ For deep guidance, read the relevant reference file before responding:
 - Docker & infrastructure → `references/docker_infra.md`
 - MLOps, AI & LLM patterns → `references/mlops_ai.md`
 
-Always follow the principles KISS, YAGNI, DRY and SRP.
+Always follow the principles KISS, YAGNI, DRY and SRP!
 
 ## When to use
 
-- Use this skill whenever asked to write, review, refactor, architect, or debug Python code — including APIs, data pipelines, ML systems, CLI tools, Docker setups, or any Python project scaffolding.
+- Use this skill whenever asked to write, review, refactor, architect, or debug Python code - including APIs, data pipelines, ML systems, CLI tools, Docker setups, or any Python project scaffolding.
 - Trigger for requests involving uv, ruff, pyproject.toml, FastAPI, BentoML, pytest, pydantic, async code, type hints, clean architecture, MLOps, or any Python tooling question.
-- When in doubt, use this skill — it covers the full Python professional stack.
+- When in doubt, use this skill - it covers the full Python professional stack.
 
 ---
 
-## Pillar 1 — Project Foundation & Tooling
+## Pillar 1 - Project Foundation & Tooling
 
 ### Layout
 Always use `src/`-layout:
 ```
 project-root/
+├── config/
+├── docker/
+│   ├── Dockerfile
+│   ├── docker-compose.yaml
+│   └── docker-compose.dev.yaml
+├── docs/
 ├── src/
 │   └── package_name/
 │       ├── __init__.py
 │       └── ...
 ├── tests/
-├── docker/
-│   ├── Dockerfile
-│   ├── docker-compose.yaml        ← all compose files here too
-│   └── docker-compose.dev.yaml
-├── docs/
-│   └── adr/                   ← Architecture Decision Records
-├── pyproject.toml             ← single source of truth
-├── .pre-commit-config.yaml
 ├── .dockerignore
 ├── .gitignore
+├── .pre-commit-config.yaml
+├── pyproject.toml
 ├── uv.lock
 └── README.md
 ```
 
-### `pyproject.toml` — single config source
+### `pyproject.toml` - single config source
 ```toml
 [project]
 name = "my-project"
@@ -98,7 +98,6 @@ mccabe.max-complexity = 5
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**"    = ["S101"] # Allow assert in tests
-"__init__.py" = ["F401"] # Allow unused imports in __init__
 
 [tool.ruff.format]
 preview     = true
@@ -114,7 +113,7 @@ python_files = ["test_*.py"]
 addopts      = "--cov=src/<package_name> --cov-report=term-missing"
 ```
 
-### Dependency management — `uv` only
+### Dependency management - `uv` only
 ```bash
 uv init my-project             # scaffold new project
 uv add fastapi pydantic loguru # add runtime deps
@@ -142,11 +141,11 @@ repos:
         args: [--strict]
 ```
 
-### Config management — TOML first, YAML second
+### Config management - TOML first, YAML second
 
 - All tunable parameters in `config.toml` files (one per concern).
 - Sensitive values (e.g. API keys) come from `.env`, never from TOML. **Never** read them.
-- Config files are private to their module — no cross-module config sharing.
+- Config files are private to their module - no cross-module config sharing.
 
 ```python
 # src/my_project/config.py
@@ -165,25 +164,22 @@ def load_config_toml(path: Path) -> dict:
     with path.open("rb") as f:
         return tomllib.load(f)
 ```
-**Secrets rule**: Never in code or git. Use `.env` (gitignored) locally,
-secret manager (Vault, GitLab CI variables) in production. Use `python-dotenv`
-for local dev only.
+**Secrets rule**: Never in code or git. Use `.env` (gitignored) locally, secret manager (Vault, GitLab CI variables) in production. Use `python-dotenv` for local dev only.
 
 ---
 
-## Pillar 2 — Modern Python Craft (3.12+)
+## Pillar 2 - Modern Python Craft (3.12+)
 
-### Type hints — built-in generics only
+### Type hints - built-in generics only
 ```python
-# Good — Python 3.12+
+# Good - Python 3.12+
 def process_batch(items: list[str], config: dict[str, int]) -> list[str]: ...
 type Vector = list[float]           # PEP 695 type alias syntax
 ```
 
 ### Dataclasses vs Pydantic
 - **Dataclass**: pure in-memory data structures with no validation needed.
-- **Pydantic**: if data crosses a boundary (API, database, user input, file
-  parsing, LLM output), use Pydantic. It is the boundary guardian.
+- **Pydantic**: if data crosses a boundary (API, database, user input, file parsing, LLM output), use Pydantic. It is the boundary guardian.
 
 ```python
 from dataclasses import dataclass
@@ -194,7 +190,7 @@ class EmbeddingVector:
     values: list[float]
     dimension: int
 
-class UserRequest(BaseModel):      # crosses API boundary — Pydantic
+class UserRequest(BaseModel):      # crosses API boundary - Pydantic
     name: str
     age: int
 
@@ -206,12 +202,11 @@ class UserRequest(BaseModel):      # crosses API boundary — Pydantic
         return value
 ```
 
-### McCabe complexity ≤ 5
-Extract conditions into named predicates. Extract loops into generator
-functions. A function does one thing.
+### McCabe complexity
+Extract conditions into named predicates. Extract loops into generator functions. A function does one thing.
 
 ```python
-# Bad — complexity 7
+# Bad - complexity 7
 def process(items):
     results = []
     for item in items:
@@ -220,7 +215,7 @@ def process(items):
                 results.append(item["value"].upper())
     return results
 
-# Good — complexity 2 each
+# Good - complexity 2 each
 def is_eligible(item: dict) -> bool:
     return bool(item) and item.get("active", False) and item["score"] > 0.5
 
@@ -241,7 +236,7 @@ async def fetch_all(urls: list[str]) -> list[str]:
     return [r.text for r in responses if isinstance(r, httpx.Response)]
 ```
 
-### Logging — `loguru` everywhere
+### Logging - `loguru` everywhere
 
 Config lives in `config/config.toml`:
 ```toml
@@ -295,21 +290,19 @@ logger.bind(user_id="123").info("User action")
 
 ---
 
-## Pillar 3 — Architecture & Design
+## Pillar 3 - Architecture & Design
 
 Read `references/architecture.md` for full patterns. Core rules:
 
 1. **Business logic never imports from external tools directly, e.g. FastAPI, SQLAlchemy, BentoML, etc.**
-2. **Dependency arrows point inward only. Dependencies are injected** at the application entrypoint, never
-   instantiated inside core services.
-3. **Infrastructure is behind Protocols / interfaces** — repositories, service abstractions — so they are replaceable and mockable.
+2. **Dependency arrows point inward only. Dependencies are injected** at the application entrypoint, never instantiated inside core services.
+3. **Infrastructure is behind Protocols / interfaces** - repositories, service abstractions - so they are replaceable and testable.
 4. **Core use-cases are unit-testable** without any live infrastructure.
-5. **Object wiring is explicit and centralized** (in `main.py` or an
-   `app_factory.py`), never scattered across modules.
+5. **Object wiring is explicit and centralized** (e.g. in `main.py`), never scattered across modules.
 
 ---
 
-## Pillar 4 — FastAPI
+## Pillar 4 - FastAPI
 
 ```python
 # src/my_project/api/routers/users.py
@@ -328,20 +321,19 @@ async def create_user(
     return await service.create(payload)
 ```
 
-- Define schemas in `api/schemas.py` (Pydantic) — separate from domain models.
+- Define schemas in `api/schemas.py` (Pydantic) - separate from domain models.
 - Wire dependencies in `dependencies.py`, not inside route handlers.
 - Use `lifespan` context manager for startup/shutdown (replaces `on_event`).
 
 ---
 
-## Pillar 5 — Testing
+## Pillar 5 - Testing
 
 Read `references/testing.md` for full strategy. Key rules:
 
-- **Unit tests**: no I/O, no network, no filesystem — pure logic.
+- **Unit tests**: no I/O, no network, no filesystem - pure logic.
 - **Integration tests**: one real infra component at a time (DB, cache).
 - **Core use-cases must pass unit tests** without mocking the domain layer.
-- Coverage gate: 80% minimum enforced in CI.
 
 ```bash
 uv run pytest tests/unit          # fast, no infra
@@ -351,13 +343,11 @@ uv run pytest --cov --cov-fail-under=80
 
 ---
 
-## Pillar 6 — Data Science & ML Stack
+## Pillar 6 - Data Science & ML Stack
 
 - **Vectorize** over Python loops: `numpy`/`pandas` operations, not `for`.
-- **Visualization on WSL**: always `plt.savefig("output.png")`, never
-  `plt.show()`. Use `plotly` for interactive HTML exports.
-- **Scikit-learn**: always use `Pipeline` to chain transformers + estimator.
-  Prevents data leakage between train/test splits.
+- **Visualization on WSL**: always `plt.savefig("output.png")`, never `plt.show()`. Use `plotly` for interactive HTML exports.
+- **Scikit-learn**: always use `Pipeline` to chain transformers + estimator. Prevents data leakage between train/test splits.
 - **Jupyter**: exploration only. Production logic lives in `src/`, not notebooks. If notebooks, then store them in `./notebooks/`
 
 ```python
@@ -376,18 +366,18 @@ Read `references/mlops_ai.md` for BentoML deployment, LLM patterns, and MLOps li
 
 ---
 
-## Pillar 7 — Docker & Infrastructure
+## Pillar 7 - Docker & Infrastructure
 
 Read `references/docker_infra.md` for full Dockerfile and compose patterns.
 Core rules:
 
-- **All** Docker files live under `docker/` — Dockerfile amd compose files.
+- **All** Docker files live under `docker/` - Dockerfile amd compose files.
 - Build context is always set explicitly: `context: ..` in compose (one level up), or `docker compose -f docker/docker-compose.yaml` from root.
-- In nested workspaces the `docker/` folder may be deeper — the principle holds: co-locate all container config.
+- In nested workspaces the `docker/` folder may be deeper - the principle holds: co-locate all container config.
 
 ---
 
-## Pillar 8 — CI/CD (GitLab)
+## Pillar 8 - CI/CD (GitLab)
 
 ```yaml
 # .gitlab-ci.yml
@@ -415,7 +405,7 @@ build:
 
 ---
 
-## Pillar 9 — Documentation Standards
+## Pillar 9 - Documentation Standards
 
 ### README.md structure (every repo)
 ```markdown
@@ -423,26 +413,15 @@ build:
 > One-sentence description.
 
 ## Quick start
-## Architecture overview (link to ADR/)
+## Architecture overview
 ## Development setup
 ## Running tests
 ## Deployment
 ## Environment variables reference
 ```
 
-### ADR format (`docs/adr/001-use-bentoml-for-serving.md`)
-```markdown
-# ADR-001: Use BentoML for model serving
-**Status**: Accepted | **Date**: YYYY-MM-DD
-## Context
-## Decision
-## Consequences
-```
-
 ### API-first design
-Design OpenAPI schema before writing implementation. Use Pydantic models as
-the single source of truth for request/response contracts. FastAPI auto-generates
-the spec — validate it matches intent before merging.
+Design OpenAPI schema before writing implementation. Use Pydantic models as the single source of truth for request/response contracts. FastAPI auto-generates the spec - validate it matches intent before merging.
 
 ---
 
