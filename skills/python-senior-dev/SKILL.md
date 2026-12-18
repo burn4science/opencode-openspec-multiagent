@@ -3,8 +3,8 @@ name: python-senior-dev
 description: Expert Python senior developer skill covering state-of-the-art best practices for production-grade systems. Use whenever asked to write, review, refactor, architect, or debug Python code. Don't use if Python is not involved.
 metadata:
   creator: Stefan Grandl
-  author: Stefan Grandl  
-  version: 1.2.0
+  author: Stefan Grandl
+  version: 1.3.1
 ---
 
 # Python Senior Developer Skill
@@ -114,15 +114,22 @@ python_files = ["test_*.py"]
 addopts      = "--cov=src/<package_name> --cov-report=term-missing"
 ```
 
-### Dependency management - `uv` only
+### `uv` only - package management and execution
+`uv` is the single entrypoint for dependencies and running Python. Never use `pip`, never run bare `python` or `python3` (exception: the user explicitly asks for it - comply and call out the conflict).
 ```bash
 uv init my-project             # scaffold new project
 uv add fastapi pydantic loguru # add runtime deps
 uv add --dev pytest ruff mypy  # add dev deps
 uv sync                        # install everything from lockfile
-uv run python -m my_project    # run without activating env
+uv run path/to/script.py       # run a script
+uv run -m package.module       # run a module
+uv run python -c "..."         # one-liner
+uv run --with <pkg> <cmd>      # ad hoc dependency for a single command
 ```
-Never use `pip` directly. Never commit without a `uv.lock`.
+
+- Translate any documented `python ...` command to its closest `uv` form.
+- In sandboxed environments: `UV_CACHE_DIR=/tmp/uv-cache uv run ...`.
+- Never commit without a `uv.lock`.
 
 ### Pre-commit hooks
 ```yaml
@@ -281,7 +288,7 @@ def setup_logging(config_path: Path = Path("config.toml")) -> None:
         encoding="utf-8",
 	)
 ```
-	
+
 Call once at application entrypoint (`main.py`), then just import and use:
 ```python
 from loguru import logger
