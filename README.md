@@ -59,7 +59,7 @@ Every dispatch, report, and decision therefore lands in the main conversation, w
 
 A skill is a set of expert instructions that an agent loads on demand when a task needs it - that is the know-how of this harness: no agent needs to know everything, it pulls in exactly the expertise the task requires, which keeps quality high and consistent.
 
-The `openspec-*` skills are essential here: they are the workflow phases themselves, packaged so an agent can execute them (maintained by the `openspec` CLI, see [Managing skills](#managing-skills)). Every other skill enriches the harness further - language best practices, testing patterns, tool and API conventions.
+The `openspec-*` skills are essential here: they are the workflow phases themselves, packaged so an agent can execute them (maintained by the `openspec` CLI, see [Managing skills](#managing-skills)). Every other skill enriches the harness further - language best practices, testing patterns, tool and API conventions. The generic `tdd` skill sets the order of work for new behavior and bug fixes in any stack; stack-specific testing skills such as `python-testing` supply the concrete mechanics.
 
 
 ## Setup on a new machine
@@ -116,7 +116,7 @@ Then describe what you want. Every change runs the same loop:
 1. **Explore** - `@architect` clarifies the intent (`openspec-explore` skill); calls `@repo-scout` if the repo is unfamiliar (writes `ARCHITECTURE.md`).
 2. **Propose** - writes the change spec (`openspec-propose` skill).
 3. **Approval gate** - implementation starts only after your approval.
-4. **Implement** - `@developer` implements (`openspec-apply-change` skill) and runs checks.
+4. **Implement** - `@developer` implements (`openspec-apply-change` skill) and runs checks. For new behavior and bug fixes she follows generic TDD, runs targeted and aggregate checks, and reports cycle/final/exception evidence for the reviewer.
 5. **Review** - `@code-reviewer` approves or sends change requests to `@architect`, who forwards them to `@developer`. Repeats until approved.
 6. **Verify** - `@architect` runs `openspec-verify-change`, a report-only check of the implementation against the change's artifacts (completeness, correctness, coherence). CRITICAL issues loop back to `@developer` via `@architect`. Warnings and suggestions are recommendations, not blockers. `@architect` adds her own architectural judgment on top of the report.
 7. **Document** - `@documenter` updates the touched modules' `README.md` and `AGENTS.md`.

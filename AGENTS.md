@@ -43,3 +43,4 @@ class MessageSource(Protocol):
 - Default stack: run `uv run ruff check .`, `uv run ruff format --check .`, and the tests covering your changed files (e.g. `uv run pytest path/to/test_file.py`).
 - Other stacks: run the project's canonical check command.
 - Report which commands you ran and their results. If you could not verify, say so explicitly.
+- New behavior and bug fixes are implemented test-first (red -> green, one slice at a time) - see the `tdd` skill.

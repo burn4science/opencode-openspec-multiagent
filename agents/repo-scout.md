@@ -40,6 +40,7 @@ How to scan (fast and reliable)
    - Continuous integration: `.github/workflows/*`, `.gitlab-ci.yml`, `circleci/config.yml`
    - Monorepo using moon: `moon.yml`
 3) Detect linting, formatting, type checking, and testing commands from config (prefer the canonical aggregator).
+   - When several stacks or package roots exist, report the canonical lint, test, and typecheck commands per affected package/workspace, each with its manifest citation, plus any root aggregate command and where it comes from.
    - Pre-commit: `.pre-commit-config.yaml` → recommend `pre-commit run --all-files`
    - Make: `Makefile` targets (`lint`, `test`, `format`, `check`)
    - Task runners: `justfile`, `Taskfile.yml`, `tox.ini`, `noxfile.py`, `hatch.toml`
@@ -71,6 +72,7 @@ Output (single markdown document)
 - Documentation conventions (for example docs folder, architecture notes, changelog, openspec changes)
 
 ## Linting and testing commands
+- For multi-package or multi-stack repos, list the canonical commands per package/workspace first, then any root aggregate command
 - First choice: the single “do everything” command, if one exists (pre-commit, make check, just check, task check)
 - Otherwise: list the smallest set of commands to lint, type-check, and test
 - Include exact commands in backticks and cite where they came from (file path + key/target name)

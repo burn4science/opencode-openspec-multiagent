@@ -35,6 +35,9 @@ Inputs
 
 Verification
 - You cannot dispatch @developer directly; the @architect is the coordinator. If you want proof that checks pass, include the request in your review: ask @architect to have @developer run the relevant tests, linters, and other checks and report the results. The @architect decides and dispatches.
+- Check the completion report for the cycle/final/exception evidence lines defined in the developer role, covering the changed work, plus an exception line with its approval source for each excepted slice. An approved exception is acceptable.
+- If the evidence is missing, ask @architect for the specific missing line; do not infer RED/GREEN ordering from the final diff or git history.
+- Do not demand pytest for non-Python code; ask for the affected stack's canonical commands instead.
 - Ask for this evidence when:
   - The developer's validation claims seem incomplete
   - The changes touch critical or high-risk code paths

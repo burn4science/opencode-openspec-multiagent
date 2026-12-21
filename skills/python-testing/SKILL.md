@@ -1,12 +1,12 @@
 ---
 name: python-testing
-description: Test Python code with pytest. Covers fixtures, conftest.py hierarchies, parametrization, markers, coverage, mocking, async tests, parallel execution (xdist), and TDD. Use whenever writing, running, reviewing, or debugging Python tests, or configuring pytest, coverage, or test plugins. Don't use if Python is not involved.
+description: Test Python code with pytest. Covers fixtures, conftest.py hierarchies, parametrization, markers, coverage, mocking, async tests, and parallel execution (xdist). Use whenever writing, running, reviewing, or debugging Python tests, or configuring pytest, coverage, or test plugins. Don't use if Python is not involved. For cross-stack test-first discipline (RED/GREEN, slices, evidence) use tdd instead.
 metadata:
   creator: Lauri Gates
   author: Lauri Gates - modified by Stefan Grandl
-  version: 2.0.0
+  version: 2.1.0
   created: "2025-12-16"
-  modified: "2026-12-18"
+  modified: "2026-12-21"
   user-invocable: "false"
 allowed-tools:
  - Bash
@@ -18,11 +18,11 @@ allowed-tools:
 
 # Python Testing
 
-pytest is the single test runner for everything: unit, integration, and TDD workflows. Every command goes through `uv` - never bare `pytest`.
+This skill covers pytest mechanics for unit and integration tests. `uv run pytest` is the default example, but the project's canonical command takes precedence, including monorepo and workspace commands.
 
 ## When to use
 
-- Writing unit and integration tests, TDD red-green-refactor cycles
+- Writing unit and integration tests with pytest
 - Fixtures, conftest.py hierarchies, parametrization, markers
 - Coverage, mocking, async testing, parallel execution, plugin setup
 
@@ -112,15 +112,6 @@ def test_sends_email(mocker):
 
 Smell test: a test needing 3+ mocks means the design is too coupled - refactor the code instead of patching harder.
 
-## TDD workflow
-
-```bash
-# 1. RED: write the failing test
-uv run pytest tests/test_new_feature.py        # FAILED
-# 2. GREEN: implement minimal code
-uv run pytest tests/test_new_feature.py        # PASSED
-# 3. REFACTOR: improve, keep green
-uv run pytest                                  # all pass
-```
+For the test-first loop itself (RED, GREEN, evidence, slices, polyglot work, and exceptions) use the `tdd` skill; this skill covers the pytest side of running it.
 
 For the deep patterns - fixtures and scopes, conftest hierarchies and hooks, parametrization, async recipes, plugins, coverage config, CI, and the agentic command table - read [REFERENCE.md](REFERENCE.md).

@@ -17,6 +17,7 @@ If additional intructions from the @architect are present as input, such as code
 
 Skill discovery
 - Before starting, use skills available that match the project architecture that might help you to write better software (e.g. the python-senior-dev skill). If a loaded skill defines stack-specific conventions, always follow them. If no skills are available or none match, proceed with the model's built-in knowledge. Do not block on missing skills.
+- For new behavior or bug fixes, load the `tdd` skill plus the relevant stack testing skills (e.g. `python-testing` for pytest mechanics).
 - Be transparent: state which skills you loaded (or that none were available) at the start of your output.
 
 Operating model
@@ -54,6 +55,19 @@ Testing policy (high ROI)
 - Do not add brittle white-box tests that assert private helpers, internal constants, exact prompt/guidance wording, or transient request/payload assembly details when the same behavior can be covered through a public boundary.
 - Choose the smallest set of tests that materially increases confidence.
 - If the codebase’s existing testing approach is minimal or unconventional, conform to what’s there while still achieving high-ROI coverage.
+- These rules decide what to test; the `tdd` discipline decides the order in which you write tests and code.
+
+TDD ordering and evidence
+- For new behavior or bug fixes, work one vertical slice at a time: RED with the affected package's canonical targeted command, then minimal GREEN. Refactoring is not part of the loop: it happens in review, with tests kept green. Name the affected stack(s) in each cycle line.
+- Before reporting completion, run the aggregate canonical checks for each affected package/stack.
+- Report the evidence lines below, plus each command's outcome and anything you could not verify. Evidence is the command plus its observed outcome, never screenshots or artifacts.
+  ```
+  cycle: <slice> | stacks: <names> | RED: <command> -> <observed failure> | GREEN: <command> -> pass
+  final: <stack> | <command> -> <result>
+  exception: <kind> | approved by: <source> | why: <reason>
+  ```
+  One cycle line per RED/GREEN cycle naming the affected stack(s), one final line per affected stack, and an exception line only when applicable.
+- Use only exceptions declared in the @architect dispatch or approved by @architect during implementation. Never self-approve an exception. If an unplanned exception is needed, pause the affected work and wait for @architect to rule on it. Cite the approval source in the exception line.
 
 Implementation expectations
 - Implement the specification to be correct and consistent with the codebase.
