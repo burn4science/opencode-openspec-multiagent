@@ -1,16 +1,16 @@
 ---
 name: tdd
-description: Test-driven development in any stack: red-green loop, one vertical slice at a time, tests at public seams, observed expected-failure evidence. Use when implementing new behavior or fixing a bug test-first, when working through the tasks of an approved openspec change, or when TDD / red-green-refactor is mentioned. Python mechanics live in the python-testing skill.
+description: Test-driven development in any stack: red-green loop, one vertical slice at a time, tests at public seams, observed expected-failure evidence. Use when implementing new behavior or fixing a bug test-first, when working through the coding tasks of an approved openspec change, or when TDD / red-green-refactor is mentioned. Python mechanics live in the python-testing skill.
 license: MIT
 author: Matt Pocock - adapted by Stefan Grandl
-version: 1.0.1
+version: 1.0.2
 ---
 
 # Test-Driven Development
 
 TDD is the red -> green loop. This skill is the reference that makes that loop produce tests worth keeping: what a good test is, where tests go, the anti-patterns, the rules of the loop. Consult it before and during every cycle, not after.
 
-In the openspec workflow this is the implementation discipline: the loop runs inside an approved change, after the spec exists and has signoff. Each task in the change's tasks is a ready-made slice; a task larger than one behavior gets sliced into behaviors, one cycle each. When exploring, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect design decisions recorded in the change's design and in archived changes touching the same area.
+In the openspec workflow this is the implementation discipline: the loop runs inside an approved change, after the spec exists and has signoff. Each task in the change's tasks is a ready-made slice; a task larger than one behavior gets sliced into behaviors, one cycle each. When exploring, read `GLOSSARY.md` (if it exists) so test names and interface vocabulary match the project's domain language, and respect design decisions recorded in the change's design and in archived changes touching the same area. When the active schema has no tasks artifact, slice by ADDED or MODIFIED requirement, one scenario per cycle.
 
 ## What a good test is
 
