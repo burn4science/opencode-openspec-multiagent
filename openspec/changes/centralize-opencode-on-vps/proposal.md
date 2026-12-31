@@ -14,7 +14,7 @@ The agentic coding harness (agents, skills, config) currently lives and works on
   - Private laptop: TUI via `opencode --server http://<vps-wg-ip>:<port>`, plus web UI.
   - iPhone: first-party web UI via `opencode pair` over WireGuard (iOS WireGuard app), added to the home screen; native client apps are a later, optional step.
   - Business laptop: stays stateless. No global private harness install; company projects use the employer's harness or a per-project `.opencode/` drop if allowed; private projects are accessed only through the central server, never as local clones.
-- Central config variant: drops the `lmstudio` provider (company-VPN side, unreachable and business-only); keeps `mistral`, `melious` (pending the user's terms check), and `coder` (Hermes, homelab-side, reachable over WireGuard); all secrets stay env-indirected, held per host in `.env` (server password, provider API keys, GitHub PAT for the agent's git operations).
+- Central config variant: `lmstudio` stays defined but inert on the server (`LMSTUDIO_BASE_URL` unset; the provider is company-VPN side, unreachable and business-only); keeps `mistral`, `melious` (pending the user's terms check), and `coder` (Hermes, homelab-side, reachable over WireGuard); all secrets stay env-indirected, held per host in `.env` (server password, provider API keys, GitHub PAT for the agent's git operations).
 - `infra/vps/runbook.md`: deploy, session migration, client pairing, WireGuard `AllowedIPs` hygiene (homenet-only, so it never collides with the company VPN), upgrade procedure.
 
 ## Capabilities

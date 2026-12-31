@@ -44,7 +44,7 @@ The repo SHALL NOT contain secrets (API keys, passwords, tokens). All credential
 
 ### Requirement: Server-side harness parity
 
-The central server SHALL use the same harness content and OpenCode config (modulo the documented server variant: no `lmstudio` provider) as the private laptop.
+The central server SHALL use the same harness content and OpenCode config as the private laptop; `lmstudio` stays defined but inert on the server (`LMSTUDIO_BASE_URL` unset).
 
 #### Scenario: Agent team on the server
 

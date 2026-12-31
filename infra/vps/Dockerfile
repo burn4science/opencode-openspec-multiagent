@@ -66,9 +66,12 @@ RUN npm install -g --no-fund --no-audit @colbymchenry/codegraph@1.6.7 \
 # Git authenticates to GitHub through the PAT in the environment. The helper
 # answers `get` from GITHUB_PAT and never writes it to disk (design D5).
 COPY git-credential-github /usr/local/lib/opencode/git-credential-github
+# Workspace clones are owned by the host deploy user while the container runs
+# as root; without safe.directory git refuses them ("dubious ownership").
 RUN chmod 0755 /usr/local/lib/opencode/git-credential-github \
     && git config --system credential."https://github.com".helper \
-       '!/usr/local/lib/opencode/git-credential-github'
+       '!/usr/local/lib/opencode/git-credential-github' \
+    && git config --system --add safe.directory '*'
 
 # Runtime assertions: a broken image fails the build, not the deployment.
 RUN git --version \

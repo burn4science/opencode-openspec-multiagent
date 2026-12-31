@@ -41,23 +41,36 @@ On the VPS:
 
 ### 1.1 Clone the hub repo on the VPS
 
-The VPS has no GitHub SSH identity by design; clone over HTTPS with the PAT once.
+The VPS has no GitHub SSH identity by design. It does not need one: the clone
+uses the PAT once, expanded inside the ssh command string so the token never
+lands in the laptop's shell history, in `remote.origin.url`, or in `ps` output
+on either host.
 
 ```bash
-# on the laptop, from anywhere
-export HUB_REPO=burn4science/opencode-openspec-multiagent   # adjust
-ssh vps-2nd-brain "git clone https://x-access-token:<PAT>@github.com/$HUB_REPO.git ~/opencode-central"
+# on the laptop; read the PAT into a variable (never echo it)
+HUB_REPO=burn4science/opencode-openspec-multiagent
+read -r -s PAT < ~/.cache/opencode-deploy.pat
+
+# one clone with a one-shot credential helper; the helper dies with the process
+GIT_ASKPASS=ssh SSH_ASKPASS_REQUIRE=never \
+  ssh vps-2nd-brain \
+  "git -c credential.helper='!f() { echo username=x-access-token; echo password=\$PAT; }; f' \
+     clone https://github.com/$HUB_REPO.git ~/opencode-central"
+
+unset PAT
 ```
 
-Then remove the credential from the remote and store it only in `.env`:
+`$PAT` is expanded on the VPS side from the environment passed through ssh, so
+the literal token is not part of either command line. Verify the remote carries
+no credential:
 
 ```bash
-ssh vps-2nd-brain 'cd ~/opencode-central \
-  && git remote set-url origin https://github.com/burn4science/opencode-openspec-multiagent.git'
+ssh vps-2nd-brain 'git -C ~/opencode-central remote -v'
+# expected: https://github.com/burn4science/opencode-openspec-multiagent.git (no token)
 ```
 
-Never leave a PAT in `git remote -v` output; the sequence above writes it only
-for the duration of one clone.
+If `remote -v` shows `x-access-token:` anywhere, re-run the clone as above
+rather than patching the URL.
 
 ### 1.2 Create the environment file
 
@@ -82,8 +95,9 @@ values with `ssh ... "umask 077; sed -i ..."`). Required keys:
 | `MISTRAL_API_KEY`, `MELIOUS_API_KEY`, `HERMES_API_KEY`, `CONTEXT7_API_KEY` | provider keys |
 | `GITHUB_PAT` | the PAT; read only by the container's git credential helper |
 
-`lmstudio` is not configured: it lives on the company-VPN side and is inert on
-the server because `LMSTUDIO_BASE_URL` is unset (design D4).
+`lmstudio` stays defined in the shared config but is inert on the server:
+`LMSTUDIO_BASE_URL` is unset, and the provider is only evaluated when used
+(design D4). Do not set it there.
 
 ### 1.3 Prepare the workspace and start the service
 
@@ -109,24 +123,55 @@ and the health state is `healthy`.
 
 ### 1.5 Migrate the laptop's sessions (one time)
 
-Do this only during the move. It is a one-way copy; the laptop's data is kept.
+Do this only during the move, and run it while **no OpenCode is running on the
+laptop**. The orchestrating session that planned this deployment counts as
+running: close every TUI first, then run the block in a plain terminal.
+
+It is a one-way copy; the laptop's data is never modified. The copy spans two
+hosts, so it has two halves: staging on the laptop, then the volume copy on the
+VPS.
 
 ```bash
-# 1. stop the laptop's background OpenCode service so nothing writes the DB
-opencode service stop
+# --- on the LAPTOP ---
+# 1. quiescence guard: abort if anything OpenCode-related is still running
+pgrep -af opencode && { echo "ABORT: close all OpenCode sessions first"; exit 1; }
 
-# 2. copy the data directory into the volume, through a temporary container
+# 2. stop the background service so nothing writes the database
+opencode service stop || true
+pgrep -af opencode && { echo "ABORT: OpenCode still running"; exit 1; }
+
+# 3. stage the data on the VPS (one-way copy, laptop source stays untouched)
+ssh vps-2nd-brain 'mkdir -p ~/opencode-migration'
+rsync -a --delete ~/.local/share/opencode/ vps-2nd-brain:~/opencode-migration/
+```
+
+```bash
+# --- on the VPS ---
+cd ~/opencode-central/infra/vps
+
+# 4. copy the staging tree into the named volume through a throwaway container
 docker run --rm \
-  -v ~/.local/share/opencode:/src:ro \
+  -v ~/opencode-migration:/src:ro \
   -v opencode_opencode-data:/dst \
   alpine sh -c 'cp -a /src/. /dst/'
 
-# 3. start the server and list sessions from a client
+# 5. remove the staging copy (the laptop keeps the original until section 1.6)
+rm -rf ~/opencode-migration
+```
+
+```bash
+# --- on the LAPTOP, after the copy ---
+# 6. restart the server-side container so it reopens the migrated database
+ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps && docker compose restart opencode'
+
+# 7. list sessions against the server
 opencode --server http://<wg-ip>:4096
 ```
 
 Verify that a pre-migration session for an existing project is listed and can be
 continued. The session list is validated before the migration is considered done.
+
+If the guard aborts, nothing has been copied yet; close OpenCode and start over.
 
 ### 1.6 Archive the laptop's original data
 
@@ -168,12 +213,12 @@ A native client app is explicitly out of scope for this change.
 The server pins `OPENCODE_TAG`; clients auto-update, so upgrade them together.
 
 ```bash
-# 1. bump nothing but the pin
+# 1. update the repo checkout the server mounts (config, agents, skills)
+ssh vps-2nd-brain 'git -C ~/opencode-central pull --ff-only'
+# 2. bump the pin
 ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps && sed -i "s/^OPENCODE_TAG=.*/OPENCODE_TAG=<new>/" .env'
-# 2. pull the new base image and rebuild, then replace the container
+# 3. pull the new base image and rebuild, then replace the container
 ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps && docker compose up -d --build'
-# 3. update the repo checkout the server mounts
-ssh vps-2nd-brain 'cd ~/opencode-central && git pull --ff-only'
 # 4. verify health and that sessions survived
 ssh vps-2nd-brain 'docker inspect -f "{{.State.Health.Status}}" opencode-server'
 ```

@@ -12,6 +12,7 @@
 
 - [x] 2.1 Run `install.sh` on the private laptop; verify `~/.config/opencode/{AGENTS.md,agents,skills,opencode.json,cli.json,plugins}` are symlinks into the repo, the previously duplicated agent files are gone as real files, and `ls` of both trees shows identical content.
 - [ ] 2.2 Start a local OpenCode TUI session and verify: the agent team and skills are available, providers mistral/melious/coder work, and with `LMSTUDIO_BASE_URL` set the lmstudio provider still resolves. Verify: a short session runs an agent without errors.
+
 - [x] 2.3 Verify the conflict guard: with a deliberately placed real file at a symlink target, `install.sh` refuses to overwrite it without confirmation. Verify: the file content is unchanged after declining.
 
 ## 3. Central server infra (design D2, D3, D5)

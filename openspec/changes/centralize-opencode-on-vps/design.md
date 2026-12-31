@@ -76,7 +76,7 @@ Alternatives rejected: `opencode pair --remote` / OpenTunnel (public third-party
 
 ### D5: Git authentication in the container
 
-Git inside the container authenticates via a fine-grained GitHub PAT (read/write, scoped to the private repos) from `.env`, wired through a git credential helper that echoes the env var — the token never lands on disk in a repo, in `.git/config`, or in logs. Commit identity is configured with the user's existing git name/email via the image user's gitconfig mount.
+Git inside the container authenticates via a fine-grained GitHub PAT (read/write, scoped to the private repos) from `.env`, wired through a git credential helper that echoes the env var — the token never lands on disk in a repo, in `.git/config`, or in logs. Commit identity comes from the container environment (`GIT_AUTHOR_*` / `GIT_COMMITTER_*`, set by compose from `.env`), so no gitconfig file is mounted. The image marks workspace checkouts safe (`safe.directory = *`) because they are owned by the host deploy user while the container runs as root.
 
 ### D6: Session migration — one-time copy with archive
 

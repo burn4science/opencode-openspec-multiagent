@@ -46,8 +46,6 @@ services:
       - ${OPENCODE_REPO_DIR:?set OPENCODE_REPO_DIR in .env}/opencode/opencode.json:/root/.config/opencode/opencode.json:ro
       - ${OPENCODE_REPO_DIR:?set OPENCODE_REPO_DIR in .env}/opencode/cli.json:/root/.config/opencode/cli.json:ro
       - ${OPENCODE_REPO_DIR:?set OPENCODE_REPO_DIR in .env}/opencode/plugins:/root/.config/opencode/plugins:ro
-      # Git identity and the PAT credential helper wiring (D5)
-      - ./container/gitconfig:/root/.gitconfig:ro
       # Sessions, credentials, snapshots: survive container replacement,
       # image upgrades and reboots.
       - opencode-data:/root/.local/share/opencode

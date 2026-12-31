@@ -125,15 +125,24 @@ test_real_file_is_replaced_with_yes() {
     || fail "--yes leaves a symlink into the checkout behind"
 }
 
-test_real_file_is_never_silently_overwritten() {
+test_non_empty_directory_is_a_conflict() {
   make_fixture
-  mkdir -p "$(confdir)"
-  printf 'precious\n' >"$(confdir)/CLI.JSON"
-  # An interactive "yes" is the only way through; with no stdin it must not proceed.
-  HOME="$FIXTURE_HOME" bash "$FIXTURE_REPO/scripts/install.sh" >/dev/null 2>&1 </dev/null
-  [ "$(cat "$(confdir)/CLI.JSON")" = "precious" ] \
-    && pass "non-interactive run never overwrites a real file" \
-    || fail "non-interactive run never overwrites a real file"
+  mkdir -p "$(confdir)/agents"
+  printf 'keep me\n' >"$(confdir)/agents/local.md"
+  local output status
+  # stdin closed: no confirmation is possible, so the directory must survive
+  output=$(run_install 2>&1)
+  status=$?
+  [ "$status" -ne 0 ] && pass "non-empty directory conflict exits non-zero" \
+    || fail "non-empty directory conflict exits non-zero" "exit status $status"
+  [ "$(cat "$(confdir)/agents/local.md" 2>/dev/null)" = "keep me" ] \
+    && [ ! -L "$(confdir)/agents" ] \
+    && pass "non-empty directory and its content survive" \
+    || fail "non-empty directory and its content survive"
+  grep -qi 'agents' <<<"$output" && pass "non-empty directory conflict names the path" \
+    || fail "non-empty directory conflict names the path" "output: $output"
+  [ -L "$(confdir)/skills" ] && pass "the rest of the install still completes" \
+    || fail "the rest of the install still completes"
 }
 
 test_foreign_symlink_is_replaced() {
@@ -212,7 +221,7 @@ test_fresh_install_creates_symlinks
 test_second_run_is_noop
 test_refuses_real_file_without_confirmation
 test_real_file_is_replaced_with_yes
-test_real_file_is_never_silently_overwritten
+test_non_empty_directory_is_a_conflict
 test_foreign_symlink_is_replaced
 test_unrelated_files_survive
 test_honours_xdg_config_home
