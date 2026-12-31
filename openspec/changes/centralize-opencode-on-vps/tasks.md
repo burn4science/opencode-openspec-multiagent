@@ -6,7 +6,7 @@
 - [x] 1.2 Change the `lmstudio` provider `baseURL` to `{env:LMSTUDIO_BASE_URL}` and document `LMSTUDIO_BASE_URL` in the `.env` template. Verify: `opencode.json` parses (JSONC lint) and no literal `10.8.0.x` address remains in versioned config.
 - [x] 1.3 Write `scripts/install.sh` (idempotent symlink installer with confirmation-before-overwrite for real files). Verify: run it twice in a row on the private laptop with no changes and no prompts on the second run.
 - [x] 1.4 Create `adapters/hermes/` with a README stating it is a documented placeholder, and add `.env.example` at repo root (names only, no values). Verify: `grep` finds no secret values in the repo or its template.
-- [ ] 1.5 Update the repo README's "Setup on a new machine" and "Repository layout" sections around `install.sh` and the new layout. Verify: the documented steps, followed literally on the private laptop, succeed.
+- [x] 1.5 Update the repo README's "Setup on a new machine" and "Repository layout" sections around `install.sh` and the new layout. Verify: the documented steps, followed literally on the private laptop, succeed.
 
 ## 2. Local verification of the restructure
 
@@ -35,7 +35,7 @@
 ## 6. Client access and runbook (design D7, specs device-client-access)
 
 - [ ] 6.1 Pair the iPhone: `opencode pair` on the VPS, open the link in Safari over WireGuard, add to home screen. Verify: a session started on the iPhone is visible in the laptop TUI and continuable there (roaming scenario).
-- [ ] 6.2 Finalize `infra/vps/runbook.md`: deploy steps, migration procedure, client pairing (laptop TUI, iPhone), upgrade procedure (bump pin, pull, restart, keep clients current), WireGuard `AllowedIPs` hygiene for the business laptop, and the rollback path. Verify: a reader other than the implementer can follow the deploy section without asking questions.
+- [x] 6.2 Finalize `infra/vps/runbook.md`: deploy steps, migration procedure, client pairing (laptop TUI, iPhone), upgrade procedure (bump pin, pull, restart, keep clients current), WireGuard `AllowedIPs` hygiene for the business laptop, and the rollback path. Verify: a reader other than the implementer can follow the deploy section without asking questions.
 
 ## Workflow follow-up
 

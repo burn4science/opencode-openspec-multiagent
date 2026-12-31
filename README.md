@@ -85,13 +85,53 @@ The `openspec-*` skills are essential here: they are the workflow phases themsel
 ### Installation
 
 ```bash
-git clone https://github.com/burn4science/opencode-openspec-multiagent.git ~/.agents
+git clone git@github.com:burn4science/opencode-openspec-multiagent.git ~/.agents
+~/.agents/scripts/install.sh
 ```
-Start OpenCode anywhere. Agents and skills are usable immediately.
 
-> **Note: OpenCode's own config**
->
-> This repo tracks the agents, the skills, and the global instructions - not the OpenCode app config. Providers, LLM models, and API settings live in `~/.config/opencode/opencode.json`. API keys live in environment variables. The `model:` values in `agents/*.md` (e.g. `mistral/glm-5.3`) must resolve against the providers configured there.
+`install.sh` is the only setup step for the harness. It makes these global paths
+point into the checkout with symlinks and copies nothing:
+
+| Global path | Points to |
+|---|---|
+| `~/.config/opencode/AGENTS.md` | `AGENTS.md` |
+| `~/.config/opencode/agents` | `agents/` |
+| `~/.config/opencode/skills` | `skills/` |
+| `~/.config/opencode/opencode.json` | `opencode/opencode.json` |
+| `~/.config/opencode/plugins` | `opencode/plugins` |
+
+It is safe to run again at any time; on an up-to-date machine the second run
+changes nothing and asks nothing. Flags:
+
+| Flag | Effect |
+|---|---|
+| (none) | repair the symlinks, ask before replacing a real file |
+| `--yes` | replace conflicting real files without asking |
+| `--check` | report the state and exit non-zero on conflicts, change nothing |
+
+`~/.config/opencode/cli.json` is the one exception. The running TUI owns that
+file and rewrites it, so the installer seeds it from `opencode/cli.json` only when
+it is missing and never touches an existing one.
+
+Provider keys are **not** in the repo. Copy `.env.example` to `~/.env` (loaded by
+your shell at login) and fill in the values there; see
+[Secrets](#secrets). Run the installer again whenever the repo gains a new
+canonical path.
+
+### Secrets
+
+Every credential in the versioned config is an environment-variable
+indirection (`{env:MISTRAL_API_KEY}`, and so on). The names are documented in
+`.env.example` at the repo root; the values live in per-host `.env` files that
+are never committed. A machine with a fresh clone and no `.env` starts OpenCode
+fine, but no provider works until the keys are present.
+
+### Central server
+
+The same repo also runs as a central OpenCode server on the private VPS, so
+sessions can be started on one device and continued on another. Deployment,
+migration, pairing, upgrade and rollback are documented in
+[`infra/vps/runbook.md`](infra/vps/runbook.md).
 
 ## Repository layout
 
@@ -101,6 +141,11 @@ Start OpenCode anywhere. Agents and skills are usable immediately.
 | `agents/` | Agent definitions in Markdown with OpenCode V2 frontmatter: `mode`, `model`, and a `permissions` list scoping each agent to its role. |
 | `agents-vibe/` | The same agents as TOML files, for the Mistral Vibe app, which reads TOML instead of Markdown frontmatter. One file per agent. |
 | `skills/*/SKILL.md` | The installed skills, one folder per skill, each with a `SKILL.md`. |
+| `opencode/` | The OpenCode binding: `opencode.json`, `cli.json`, custom plugins and the plugin dependency manifests. Versioned here, installed by `install.sh`. |
+| `infra/vps/` | Central server: `docker-compose.yml`, `Dockerfile`, `.env.example`, `runbook.md`. |
+| `adapters/hermes/` | Documented placeholder for a Hermes harness adapter. |
+| `scripts/install.sh` | The symlink installer described above, with its tests in `scripts/tests/`. |
+| `.env.example` | The environment-variable names the config references. Values never live here. |
 | `.skill-lock.json` | Lock file written by the skills installer. It records which skills were downloaded from which GitHub source. |
 
 ## Usage
