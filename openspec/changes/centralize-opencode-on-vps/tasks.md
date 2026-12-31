@@ -26,6 +26,7 @@
 
 - [x] 4.1 Via SSH from the private laptop: clone the hub repo on the VPS, place `.env` (permissions 600), prepare the workspace with the private project clones, and `docker compose up -d`. Verify: `curl -u opencode:<pw> http://<wg-ip>:<port>/api/info` returns success from a VPN client.
 - [x] 4.2 Verify WireGuard-only reachability: the endpoint is unreachable from outside the VPN (connection refused/timeout), and the server survives a `docker compose restart` and a simulated reboot (`systemctl restart docker`). Verify: session list still empty-but-valid and health check green after restarts.
+  - Evidence basis: `systemctl restart docker` was NOT executable (no sudo on the VPS). Reboot resilience is evidenced by `docker compose restart` and a SIGKILL of PID 1 inside the container -> auto-recovery to healthy plus `/api/info` 200, together with `restart: unless-stopped` and Docker starting on boot covering the reboot scenario. Public-IP probe on the same port timed out (exit 28), WireGuard access returned 200.
 - [x] 4.3 Run a smoke session on the server (web UI or client TUI) that edits a file and pushes a commit in a workspace repo. Verify: commit and push succeed via the PAT, and no token appears in container logs or the repo.
 
 ## 5. Session migration (design D6)

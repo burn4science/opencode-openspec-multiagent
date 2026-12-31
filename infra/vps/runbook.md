@@ -42,27 +42,35 @@ On the VPS:
 ### 1.1 Clone the hub repo on the VPS
 
 The VPS has no GitHub SSH identity by design. It does not need one: the clone
-uses the PAT once, expanded inside the ssh command string so the token never
-lands in the laptop's shell history, in `remote.origin.url`, or in `ps` output
-on either host.
+uses the PAT once through a one-shot credential helper.
 
 ```bash
-# on the laptop; read the PAT into a variable (never echo it)
+# on the laptop; the PAT is typed, never echoed and never written to disk
 HUB_REPO=burn4science/opencode-openspec-multiagent
-read -r -s PAT < ~/.cache/opencode-deploy.pat
+read -r -s -p 'GitHub PAT: ' PAT; echo
 
 # one clone with a one-shot credential helper; the helper dies with the process
-GIT_ASKPASS=ssh SSH_ASKPASS_REQUIRE=never \
-  ssh vps-2nd-brain \
-  "git -c credential.helper='!f() { echo username=x-access-token; echo password=\$PAT; }; f' \
+ssh vps-2nd-brain \
+  "PAT='$PAT' git -c credential.helper='!f() { echo username=x-access-token; echo password=\$PAT; }; f' \
      clone https://github.com/$HUB_REPO.git ~/opencode-central"
 
 unset PAT
 ```
 
-`$PAT` is expanded on the VPS side from the environment passed through ssh, so
-the literal token is not part of either command line. Verify the remote carries
-no credential:
+How the token stays out of the durable places:
+
+- **Laptop history** stores the literal `$PAT`, because the laptop shell expands
+  it into the remote command string before `ssh` sends it. Note the quoting:
+  the outer string is double-quoted, so `$PAT` expands on the laptop, while
+  `\$PAT` inside the single-quoted helper stays literal for the VPS.
+- **`remote.origin.url`** never contains the token: it is supplied by the helper,
+  not by the URL.
+- **Process lists** on both hosts show the token transiently while the clone
+  runs. Run it on a machine you trust and finish it promptly.
+- The token is set as a run-scoped variable (`PAT='...' git ...`), so it is not
+  left in the VPS shell's environment either.
+
+Verify the remote carries no credential:
 
 ```bash
 ssh vps-2nd-brain 'git -C ~/opencode-central remote -v'
@@ -71,6 +79,33 @@ ssh vps-2nd-brain 'git -C ~/opencode-central remote -v'
 
 If `remote -v` shows `x-access-token:` anywhere, re-run the clone as above
 rather than patching the URL.
+
+#### PAT staged as a file instead of typed
+
+If the token is handed over as a file (for example by a second pair of hands)
+rather than typed at the prompt, stage it on the laptop first, use it, then
+shred it. Its only durable home afterwards is the 600-perm `.env` created in
+section 1.2, so do this within one deploy session.
+
+```bash
+# stage it: 600 perms from the start, never typed on a command line
+umask 077 && install -m 600 /dev/stdin ~/.cache/opencode-deploy.pat
+#   (paste the token, then press Ctrl-D)
+
+# use it exactly like the typed variant
+PAT=$(cat ~/.cache/opencode-deploy.pat)
+ssh vps-2nd-brain \
+  "PAT='$PAT' git -c credential.helper='!f() { echo username=x-access-token; echo password=\$PAT; }; f' \
+     clone https://github.com/$HUB_REPO.git ~/opencode-central"
+unset PAT
+
+# once GITHUB_PAT is in infra/vps/.env (section 1.2), shred the staged copy
+shred -u ~/.cache/opencode-deploy.pat
+```
+
+Never put the literal token on a command line, in a `KEY=VALUE` argument, or in
+`git clone https://<token>@...`; every one of those leaves it in history or in
+`ps`. Keep the staged file out of any synced or backed-up directory.
 
 ### 1.2 Create the environment file
 
