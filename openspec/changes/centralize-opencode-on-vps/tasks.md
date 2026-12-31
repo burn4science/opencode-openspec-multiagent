@@ -11,7 +11,7 @@
 ## 2. Local verification of the restructure
 
 - [x] 2.1 Run `install.sh` on the private laptop; verify `~/.config/opencode/{AGENTS.md,agents,skills,opencode.json,cli.json,plugins}` are symlinks into the repo, the previously duplicated agent files are gone as real files, and `ls` of both trees shows identical content.
-- [ ] 2.2 Start a local OpenCode TUI session and verify: the agent team and skills are available, providers mistral/melious/coder work, and with `LMSTUDIO_BASE_URL` set the lmstudio provider still resolves. Verify: a short session runs an agent without errors.
+- [x] 2.2 Start a local OpenCode TUI session and verify: the agent team and skills are available, providers mistral/melious/coder work, and with `LMSTUDIO_BASE_URL` set the lmstudio provider still resolves. Verify: a short session runs an agent without errors.
 
 - [x] 2.3 Verify the conflict guard: with a deliberately placed real file at a symlink target, `install.sh` refuses to overwrite it without confirmation. Verify: the file content is unchanged after declining.
 
@@ -24,18 +24,21 @@
 
 ## 4. VPS deployment (design D7)
 
-- [ ] 4.1 Via SSH from the private laptop: clone the hub repo on the VPS, place `.env` (permissions 600), prepare the workspace with the private project clones, and `docker compose up -d`. Verify: `curl -u opencode:<pw> http://<wg-ip>:<port>/api/info` returns success from a VPN client.
-- [ ] 4.2 Verify WireGuard-only reachability: the endpoint is unreachable from outside the VPN (connection refused/timeout), and the server survives a `docker compose restart` and a simulated reboot (`systemctl restart docker`). Verify: session list still empty-but-valid and health check green after restarts.
-- [ ] 4.3 Run a smoke session on the server (web UI or client TUI) that edits a file and pushes a commit in a workspace repo. Verify: commit and push succeed via the PAT, and no token appears in container logs or the repo.
+- [x] 4.1 Via SSH from the private laptop: clone the hub repo on the VPS, place `.env` (permissions 600), prepare the workspace with the private project clones, and `docker compose up -d`. Verify: `curl -u opencode:<pw> http://<wg-ip>:<port>/api/info` returns success from a VPN client.
+- [x] 4.2 Verify WireGuard-only reachability: the endpoint is unreachable from outside the VPN (connection refused/timeout), and the server survives a `docker compose restart` and a simulated reboot (`systemctl restart docker`). Verify: session list still empty-but-valid and health check green after restarts.
+- [x] 4.3 Run a smoke session on the server (web UI or client TUI) that edits a file and pushes a commit in a workspace repo. Verify: commit and push succeed via the PAT, and no token appears in container logs or the repo.
 
 ## 5. Session migration (design D6)
 
-- [ ] 5.1 Stop the laptop's local OpenCode service, copy `~/.local/share/opencode` into the server's data volume, restart, and verify from the laptop via `opencode --server` that pre-migration sessions for an existing project are listed and continuable.
-- [ ] 5.2 Archive the laptop's original data directory (rename, keep in place). Verify: the archive is intact and the server works independently of it.
+- [ ] 5.1 (pending user execution) Stop the laptop's local OpenCode service, copy `~/.local/share/opencode` into the server's data volume, restart, and verify from the laptop via `opencode --server` that pre-migration sessions for an existing project are listed and continuable.
+  - Deferred: the orchestrating OpenCode session runs on this laptop, so the quiescence guard (`pgrep -af opencode`) would correctly abort. Run the block in `runbook.md` §1.5 from a plain terminal after closing this session.
+- [ ] 5.2 (pending user execution) Archive the laptop's original data directory (rename, keep in place). Verify: the archive is intact and the server works independently of it.
+  - Deferred: must follow 5.1 in the same window.
 
 ## 6. Client access and runbook (design D7, specs device-client-access)
 
-- [ ] 6.1 Pair the iPhone: `opencode pair` on the VPS, open the link in Safari over WireGuard, add to home screen. Verify: a session started on the iPhone is visible in the laptop TUI and continuable there (roaming scenario).
+- [ ] 6.1 (pending user execution) Pair the iPhone: `opencode pair` on the VPS, open the link in Safari over WireGuard, add to home screen. Verify: a session started on the iPhone is visible in the laptop TUI and continuable there (roaming scenario).
+  - Deferred: pairing links are one-time and expire after 5 minutes, so they cannot be pre-generated. Command and steps are in `runbook.md` §2.2 and in the completion report of the deployment round.
 - [x] 6.2 Finalize `infra/vps/runbook.md`: deploy steps, migration procedure, client pairing (laptop TUI, iPhone), upgrade procedure (bump pin, pull, restart, keep clients current), WireGuard `AllowedIPs` hygiene for the business laptop, and the rollback path. Verify: a reader other than the implementer can follow the deploy section without asking questions.
 
 ## Workflow follow-up

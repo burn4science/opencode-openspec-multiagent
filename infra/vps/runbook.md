@@ -141,8 +141,18 @@ opencode service stop || true
 pgrep -af opencode && { echo "ABORT: OpenCode still running"; exit 1; }
 
 # 3. stage the data on the VPS (one-way copy, laptop source stays untouched)
+#    The VPS has no rsync, so stream a tar archive over the existing ssh channel.
 ssh vps-2nd-brain 'mkdir -p ~/opencode-migration'
-rsync -a --delete ~/.local/share/opencode/ vps-2nd-brain:~/opencode-migration/
+tar -C ~/.local/share/opencode -cf - . \
+  | ssh vps-2nd-brain 'tar -C ~/opencode-migration -xf -'
+```
+
+Verify the transfer before going on: the staging tree must be roughly the same
+size as `du -sh ~/.local/share/opencode` (a silently empty copy is the failure
+mode this step guards against).
+
+```bash
+ssh vps-2nd-brain 'du -sh ~/opencode-migration; ls ~/opencode-migration | head'
 ```
 
 ```bash
