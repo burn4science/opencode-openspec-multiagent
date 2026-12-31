@@ -1,0 +1,108 @@
+{
+    "$schema": "https://opencode.ai/config.json",
+    "model": "mistral/zai-glm-5-3",
+    "agents": {
+        "plan": {
+            "model": "mistral/zai-glm-5-3",
+			"disabled": true
+        },
+        "build": {
+            "model": "mistral/mistral-large-4",
+			"disabled": true
+        }
+    },
+	"compaction": {
+		"auto": false,
+		"keep": { "tokens": 24000 },
+		"buffer": "20%",
+	},
+    "plugins": [
+        "opencode-skill-creator"
+    ],
+    "providers": {
+        "lmstudio": {
+            "name": "LM Studio (local)",
+            "package": "aisdk:@ai-sdk/openai-compatible",
+            "settings": {
+                "baseURL": "{env:LMSTUDIO_BASE_URL}"
+            },
+            "models": {
+                "google/gemma-4-31b-qat": {
+                    "name": "gemma-4-31b-qat"
+                }
+            }
+        },
+        "melious": {
+            "name": "Melious",
+            "package": "aisdk:@ai-sdk/openai-compatible",
+            "settings": {
+                "baseURL": "https://api.melious.ai/v1",
+                "apiKey": "{env:MELIOUS_API_KEY}"
+            },
+            "models": {
+                "glm-5.3": {
+                    "name": "GLM 5.3",
+                },
+				"glm-5.3-flash": {
+					"name": "GLM 5.3 Flash"
+				},
+                "deepseek-v4.1-flash-1017": {
+                    "name": "Deepseek V4.1 Flash 1017"
+                }
+            }
+        },
+        "mistral": {
+            "name": "Mistral",
+            // Unpinned so OpenCode resolves the ai-v6-matched SDK (spec v3).
+            // Pinning @ai-sdk/mistral@4.x breaks image attachments: the v4 SDK
+            // never implements v4 image parts, serializing them as null -> HTTP 422.
+            "package": "aisdk:@ai-sdk/mistral",
+            "settings": {
+                "baseURL": "https://api.mistral.ai/v1"
+            },
+            "models": {
+                "zai-glm-5-3": {
+                    "name": "GLM-5.3"
+                },
+                "mistral-large-4": {
+                    "name": "Mistral Large 4"
+                }
+            }
+        },
+        "coder": {
+            "name": "Coder_2ndBrain",
+            "package": "aisdk:@ai-sdk/openai-compatible",
+            "settings": {
+                "baseURL": "http://192.168.178.207:8642/p/coder/v1",
+                "apiKey": "{env:HERMES_API_KEY}"
+            },
+            "models": {
+                "hermes-agent": { "name": "Hermes coder" }
+            }
+        }
+    },
+    "mcp": {
+        "servers": {
+            "context7": {
+                "type": "remote",
+                "url": "https://mcp.context7.com/mcp",
+                "headers": {
+                    "CONTEXT7_API_KEY": "{env:CONTEXT7_API_KEY}"
+                },
+                "disabled": false
+            },
+            "codegraph": {
+                "type": "local",
+                "command": ["codegraph", "serve", "--mcp"],
+                "disabled": false
+            },
+            "agents-md": {
+                "type": "local",
+                "command": ["uvx", "--with", "mcp<2", "agents-md-generator"],
+                "disabled": false
+                // TODO: check if agents-md-generator migrated to mcp 2 (imports mcp.server.mcpserver), then drop "--with mcp<2"
+                // Checked 2026-10-12: not migrated. 0.6.1 and main still pin mcp>=1.26,<2 and use the fastmcp 1.x API. "--with mcp<2" kept; redundant since 0.6.0 self-pins, but guards against a loosened pin.
+            }
+        }
+    }
+}

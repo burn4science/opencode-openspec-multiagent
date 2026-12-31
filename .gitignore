@@ -1,0 +1,4 @@
+# Never version real credentials or installed dependencies.
+.env
+infra/vps/.env
+node_modules/
