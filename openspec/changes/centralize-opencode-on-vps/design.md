@@ -78,9 +78,36 @@ Alternatives rejected: `opencode pair --remote` / OpenTunnel (public third-party
 
 Git inside the container authenticates via a fine-grained GitHub PAT (read/write, scoped to the private repos) from `.env`, wired through a git credential helper that echoes the env var — the token never lands on disk in a repo, in `.git/config`, or in logs. Commit identity comes from the container environment (`GIT_AUTHOR_*` / `GIT_COMMITTER_*`, set by compose from `.env`), so no gitconfig file is mounted. The image marks workspace checkouts safe (`safe.directory = *`) because they are owned by the host deploy user while the container runs as root.
 
-### D6: Session migration — one-time copy with archive
+### D6: Session migration — private-only copy, laptop DB stays live
 
-Migration is a one-way copy, performed while the laptop's local OpenCode service is stopped: copy `~/.local/share/opencode` content into the server's data volume, start the server, verify the session list from a client, then keep the laptop's original directory untouched as an archive (renamed, not deleted). Rollback is trivial: the original data is never modified. The laptop's local service afterwards is not used for private projects; new work goes through the server.
+The business/private boundary is the deciding constraint: **business projects stay
+on the laptop**, so the laptop's local OpenCode database stays live and is never
+archived, renamed or emptied. Only private project work moves to the server.
+
+Migration is a one-way **copy** of the laptop's `~/.local/share/opencode` into the
+server's data volume, performed while the laptop's local OpenCode service is
+stopped (a consistent snapshot; it is started again afterwards and keeps serving
+business work locally). The copy is filtered to **private** content: sessions are
+kept only when their `directory` is in `infra/vps/private-dirs.txt` (the private
+project paths under `/home/stefan/DEV`, plus `/home/stefan/DEV` itself and
+`/home/stefan/.agents`). Everything else - company projects, one-off scratch
+directories - never reaches the server.
+
+Consequence: business content never lands on the VPS, so there is nothing to
+purge at an employer transition and no reason for a separate cleanup procedure.
+A session created under a non-included path is simply absent on the server and
+stays available in the laptop's live database.
+
+Storage caveat that shapes the implementation: sessions are rows in a SQLite
+database (`session` table on the laptop's schema, `session_v2` on a fresh
+server) with child rows in `message`, `part`, `todo`, `session_inbox`,
+`session_asset`, `session_share` and `tool_state`, **not** per-session JSON
+files. The filter therefore operates on database rows inside the rehearsal
+copy, and the rehearsal is a prerequisite, not a formality: it proves the
+pruned copy opens, lists the expected private sessions, and runs before
+anything is written into the real volume.
+
+Rollback remains trivial: the laptop's data directory is never modified.
 
 ### D7: Deployment path
 

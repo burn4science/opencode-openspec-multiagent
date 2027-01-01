@@ -29,13 +29,15 @@
   - Evidence basis: `systemctl restart docker` was NOT executable (no sudo on the VPS). Reboot resilience is evidenced by `docker compose restart` and a SIGKILL of PID 1 inside the container -> auto-recovery to healthy plus `/api/info` 200, together with `restart: unless-stopped` and Docker starting on boot covering the reboot scenario. Public-IP probe on the same port timed out (exit 28), WireGuard access returned 200.
 - [x] 4.3 Run a smoke session on the server (web UI or client TUI) that edits a file and pushes a commit in a workspace repo. Verify: commit and push succeed via the PAT, and no token appears in container logs or the repo.
 
-## 5. Session migration (design D6)
+## 5. Session migration (design D6: private-only copy, laptop DB stays live)
 
-- [ ] 5.1 (pending user execution) Stop the laptop's local OpenCode service, stage `~/.local/share/opencode` to the VPS, run `infra/vps/migrate.sh` (rehearsal, then `--commit`), and verify from the laptop via `opencode --server` that pre-migration sessions for an existing project are listed and continuable.
+- [ ] 5.1 (pending user execution) Copy only the private sessions: stage `~/.local/share/opencode` to the VPS, run `infra/vps/migrate.sh` (rehearsal with the private-only purge, then `--commit`), and verify from the laptop via `opencode --server` that pre-migration sessions for a private project are listed and continuable.
   - Deferred: the orchestrating OpenCode session runs on this laptop, so the quiescence guard (`pgrep -af opencode`) would correctly abort. Run the three stages in `runbook.md` §1.5 from a plain terminal after closing this session.
-  - Tested this round on the VPS with a synthetic staging tree: rehearsal healthy on 4097 -> `--commit` -> real server healthy with `/api/info` 200 -> rehearsal project, volume and staging dir removed; abort path (stdin closed) left the real volume at its previous file count and removed all rehearsal state.
-- [ ] 5.2 (pending user execution) Archive the laptop's original data directory (rename, keep in place). Verify: the archive is intact and the server works independently of it.
-  - Archive semantics pending decision: runbook §1.6 now carries a placeholder and no archive command. Do not rename or delete the laptop's data directory until the decision lands.
+  - Tested so far on the VPS with a synthetic staging tree: rehearsal healthy on 4097 -> `--commit` -> real server healthy with `/api/info` 200 -> rehearsal project, volume and staging dir removed; abort path (stdin closed) left the real volume at its previous file count and removed all rehearsal state.
+  - NOT YET IMPLEMENTED: the private-only purge. Sessions are SQLite rows (`session` on the laptop schema, `session_v2` on a fresh server) with child rows in `message`, `part`, `todo`, `session_inbox`, `session_asset`, `session_share`, `tool_state` - not per-session files, so pruning is schema work and was stopped for an architect ruling (see `infra/vps/private-dirs.txt` for the agreed inclusion set).
+- [ ] 5.2 (pending user execution) Keep the laptop's database live as the business realm: after the copy, the laptop's `~/.local/share/opencode` stays unmodified and unarchived, and the local service keeps serving business projects.
+  - Verify: the laptop's database still holds every pre-migration session, and no business session exists on the server.
+  - No archive step exists (design D6); the runbook's §1.6 placeholder stays until this task is executed.
 
 ## 6. Client access and runbook (design D7, specs device-client-access)
 
@@ -48,3 +50,4 @@
 - Review the implementation (@code-reviewer), then verify the change (openspec-verify-change).
 - After approval: document in README/AGENTS.md (@documenter), then archive the change.
 - Deferred follow-up changes: encrypted backup of the data volume; native iOS client evaluation; Hermes adapter.
+- Follow-up (user decision, per project): relocate GitLab-hosted private projects to private GitHub so the central server can push and pull them. Current status: no private project is GitLab-hosted (all git remotes point at github.com or have none), so this is tracked for projects that move later, not for an existing set.

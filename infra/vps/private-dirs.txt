@@ -1,0 +1,31 @@
+# Private inclusion set for the session migration (design D6).
+#
+# Only sessions whose directory matches an entry here are copied to the central
+# server. Everything else stays on the laptop, which keeps its live database for
+# business work.
+#
+# Matching rule: a session directory is included when it equals an entry, or
+# starts with "<entry>/". One path per line; lines starting with "#" are ignored.
+#
+# Keep this list in sync with the private project trees copied to the VPS
+# ~/DEV (see the change's transfer report). clearml_examples was deliberately
+# left out: it is old and not worth carrying on the server.
+
+# Harness work
+/home/stefan/.agents
+
+# Private project root itself (sessions about the centralization work)
+/home/stefan/DEV
+
+# Private project trees
+/home/stefan/DEV/bus-zeiterfassung
+/home/stefan/DEV/Claude-Code-Agent-Monitor
+/home/stefan/DEV/CodingChallenge
+/home/stefan/DEV/CountHomeOfficeDays
+/home/stefan/DEV/curevius
+/home/stefan/DEV/demo_project
+/home/stefan/DEV/ExpenseTracker
+/home/stefan/DEV/learnapps
+/home/stefan/DEV/NBA-Scout
+/home/stefan/DEV/pn-navigation
+/home/stefan/DEV/project_name

@@ -163,9 +163,19 @@ Do this only during the move, and run it while **no OpenCode is running on the
 laptop**. The orchestrating session that planned this deployment counts as
 running: close every TUI first, then run the block in a plain terminal.
 
-It is a one-way copy; the laptop's data is never modified. The VPS side runs
-`infra/vps/migrate.sh`, which rehearses the migration before touching the real
-data.
+It is a one-way copy; the laptop's data is never modified and it stays live
+afterwards as the business realm. The copy is meant to contain **private
+sessions only**: the inclusion set is `infra/vps/private-dirs.txt`, and
+sessions outside it must not reach the server.
+
+> **Not yet implemented:** the private-only filter is pending an architect
+> ruling (sessions live in a SQLite database with seven child tables, not as
+> per-session files). Until it lands, do not run the commit stage below: it
+> would copy every session, including business ones.
+
+The VPS side runs `infra/vps/migrate.sh`, which rehearses the migration before
+touching the real data.
+
 
 **Stage A - stage the data on the laptop:**
 
@@ -239,15 +249,21 @@ continued. Sessions are keyed by absolute project path, which is why the
 workspace is mounted at the laptop's own project root (`/home/stefan/DEV`); a
 session created under a different path will not line up.
 
-<!-- archive step pending decision -->
+<!-- no archive step: design D6 keeps the laptop database live -->
 
-### 1.6 Archive the laptop's original data
+### 1.6 The laptop keeps its database
 
-**Pending decision.** Whether the laptop's `~/.local/share/opencode` should be
-renamed to an archive, kept as-is, or handled differently is still being
-decided by the architect. No archive step is documented here until that lands;
-do not rename or delete the laptop's data directory in the meantime. It remains
-the rollback path for this migration.
+There is **no archive step**. Design D6 decides that business projects stay on
+the laptop, so its `~/.local/share/opencode` stays live and unmodified: do not
+rename, archive, empty or delete it after the migration.
+
+After the copy, the laptop's local service is the business realm (company
+projects, local-only work) and the server is the private realm. Every session
+whose directory was outside `infra/vps/private-dirs.txt` still exists on the
+laptop and only there.
+
+If the central server is ever rolled back, nothing on the laptop needs
+restoring: it was never changed. See section 6.
 
 ## 2. Connect the clients
 

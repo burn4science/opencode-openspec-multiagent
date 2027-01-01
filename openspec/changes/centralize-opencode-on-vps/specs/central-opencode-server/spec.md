@@ -50,12 +50,23 @@ Sessions, credentials, and project state SHALL survive container replacement, im
 
 ### Requirement: One-time session migration
 
-The private laptop's existing OpenCode session database SHALL be migrated into the server's data volume so prior sessions are reachable from all devices. The laptop's original database SHALL be preserved as a local archive, not deleted.
+The private laptop's OpenCode session database SHALL be copied into the server's data volume so prior private sessions are reachable from all devices. The copy SHALL contain only sessions whose project directory is in the private inclusion set. The laptop's local database SHALL stay live and unmodified, because it remains the primary store for business work.
 
-#### Scenario: Old session from a new device
+#### Scenario: Old private session from a new device
 
-- **WHEN** the migration has completed and a client lists sessions for a project that existed on the laptop
+- **WHEN** the migration has completed and a client lists sessions for a private project that existed on the laptop
 - **THEN** the pre-migration sessions appear alongside new ones
+
+#### Scenario: Business work stays local
+
+- **WHEN** the migration has completed and the laptop's local database is inspected
+- **THEN** it still holds every session it held before, including business projects, and no business session exists on the server
+
+#### Scenario: No archive step
+
+- **WHEN** the migration has completed
+- **THEN** the laptop's data directory has not been renamed, archived or emptied
+
 
 ### Requirement: Workspace with git authentication
 
