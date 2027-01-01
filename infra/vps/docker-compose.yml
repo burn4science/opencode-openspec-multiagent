@@ -18,7 +18,7 @@ services:
       args:
         OPENCODE_TAG: ${OPENCODE_TAG:?set OPENCODE_TAG in .env}
     image: opencode-server:${OPENCODE_TAG:?set OPENCODE_TAG in .env}
-    container_name: opencode-server
+    container_name: ${OPENCODE_CONTAINER_NAME:-opencode-server}
     restart: unless-stopped
     command: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
     environment:
@@ -47,7 +47,8 @@ services:
       - ${OPENCODE_REPO_DIR:?set OPENCODE_REPO_DIR in .env}/opencode/cli.json:/root/.config/opencode/cli.json:ro
       - ${OPENCODE_REPO_DIR:?set OPENCODE_REPO_DIR in .env}/opencode/plugins:/root/.config/opencode/plugins:ro
       # Sessions, credentials, snapshots: survive container replacement,
-      # image upgrades and reboots.
+      # image upgrades and reboots. The rehearsal project gets its own volume
+      # because compose prefixes the volume name with the project name.
       - opencode-data:/root/.local/share/opencode
       # Private project clones the agent works on. Mounted at the TARGET path
       # (default /home/stefan/DEV) so container paths match the laptop's

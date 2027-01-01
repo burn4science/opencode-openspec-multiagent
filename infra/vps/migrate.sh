@@ -25,7 +25,8 @@ ENV_FILE="${ENV_FILE:-$HERE/.env}"
 STAGING="${STAGING:-$HOME/opencode-migration}"
 
 PROJECT=opencode-rehearsal
-SCRATCH_VOLUME=opencode-rehearsal-data
+REAL_VOLUME=opencode_opencode-data
+REHEARSAL_CONTAINER=opencode-rehearsal-server
 STAGE_PORT=4097
 
 usage() {
@@ -39,11 +40,12 @@ die() {
   exit 1
 }
 
-# Remove the scratch project and volume; safe to call at any point.
+# Remove the rehearsal project, its container and its volume; safe any time.
 cleanup_scratch() {
+  docker rm -f "$REHEARSAL_CONTAINER" >/dev/null 2>&1 || true
   docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" \
     down -v --remove-orphans >/dev/null 2>&1 || true
-  docker volume rm "$SCRATCH_VOLUME" >/dev/null 2>&1 || true
+  docker volume rm "${PROJECT}_opencode-data" >/dev/null 2>&1 || true
 }
 
 # Read a value from the env file without printing it.
@@ -105,8 +107,8 @@ TARGET=${TARGET:-/home/stefan/DEV}
 
 if $COMMIT; then
   log "== stage 2: commit =="
-  log "copying $STAGING into the real data volume"
-  copy_staged_into opencode_opencode-data
+  log "copying $STAGING into the real data volume ($REAL_VOLUME)"
+  copy_staged_into "$REAL_VOLUME"
 
   log "restarting the real server"
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d >/dev/null
@@ -135,19 +137,21 @@ fi
 log "== stage 1: rehearsal =="
 cleanup_scratch
 
-log "copying $STAGING into the scratch volume $SCRATCH_VOLUME"
-docker volume create "$SCRATCH_VOLUME" >/dev/null
-copy_staged_into "$SCRATCH_VOLUME"
+log "copying $STAGING into the rehearsal volume ${PROJECT}_opencode-data"
+copy_staged_into "${PROJECT}_opencode-data"
 
 log "starting the temporary project $PROJECT on ${WG_IP}:${STAGE_PORT}"
-OPENCODE_PORT="$STAGE_PORT" OPENCODE_WORKSPACE_TARGET="$TARGET" \
+OPENCODE_PORT="$STAGE_PORT" \
+  OPENCODE_WORKSPACE_TARGET="$TARGET" \
+  OPENCODE_CONTAINER_NAME="$REHEARSAL_CONTAINER" \
   docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" \
   up -d --no-build opencode >/dev/null || {
   cleanup_scratch
   die "the rehearsal container failed to start"
 }
 
-wait_healthy "${PROJECT}-opencode-1" || wait_healthy opencode-server || {
+wait_healthy "$REHEARSAL_CONTAINER" || {
+  docker logs "$REHEARSAL_CONTAINER" 2>&1 | tail -20 || true
   cleanup_scratch
   die "the rehearsal container never became healthy"
 }
