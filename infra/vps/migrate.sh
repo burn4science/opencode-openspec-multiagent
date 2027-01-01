@@ -114,21 +114,9 @@ wait_healthy() {
   return 1
 }
 
-# Run a command in the background and wait for it.
-#
-# The background + wait is load-bearing, not style: bash defers trap handlers
-# until a FOREGROUND child returns, so a long `docker run` started in the
-# foreground would swallow INT/TERM/HUP for the whole copy and the cleanup trap
-# would never run. Backgrounded, the signal is handled immediately, which is
-# what makes an interrupted copy leave no partial volume behind.
-run_interruptible() {
-  "$@"
-}
-
 copy_staged_into() {
   local volume=$1
-  run_interruptible \
-    docker run --rm \
+  docker run --rm \
     -v "$STAGING:/src:ro" \
     -v "$volume:/dst" \
     alpine sh -c 'cp -a /src/. /dst/'
@@ -137,8 +125,7 @@ copy_staged_into() {
 # Copy one volume into another (used to promote the pruned rehearsal volume).
 copy_volume_into() {
   local from=$1 to=$2
-  run_interruptible \
-    docker run --rm \
+  docker run --rm \
     -v "$from:/src:ro" \
     -v "$to:/dst" \
     alpine sh -c 'cp -a /src/. /dst/'
@@ -417,7 +404,8 @@ log "verified state written: $VERIFIED_FILE ($VERIFIED_COUNT private sessions)"
 trap - EXIT INT TERM HUP
 log ""
 log "The real data volume has NOT been touched."
-log "Inspect the rehearsal at ${STAGE_BASE} with your usual password."
+log "The rehearsal server is stopped; the printed session list above is the evidence."
+log "To browse it, restart the rehearsal: docker compose -p $PROJECT --env-file .env up -d"
 log "The verified rehearsal volume is what --commit will promote."
 
 if [ ! -t 0 ]; then
