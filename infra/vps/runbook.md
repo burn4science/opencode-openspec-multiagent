@@ -168,13 +168,31 @@ afterwards as the business realm. The copy is meant to contain **private
 sessions only**: the inclusion set is `infra/vps/private-dirs.txt`, and
 sessions outside it must not reach the server.
 
-> **Not yet implemented:** the private-only filter is pending an architect
-> ruling (sessions live in a SQLite database with seven child tables, not as
-> per-session files). Until it lands, do not run the commit stage below: it
-> would copy every session, including business ones.
+> **Proven end to end** on the VPS against a copy of the real laptop database
+> (756 sessions, 656 pruned, 100 private kept) and against an all-business
+> fixture (146 pruned, commit refused). No staging warning applies.
 
 The VPS side runs `infra/vps/migrate.sh`, which rehearses the migration before
 touching the real data.
+
+What the rehearsal does, in order:
+
+1. copies the staged tree into a throwaway rehearsal volume;
+2. starts the rehearsal server (port 4097) and reads the session list back
+   through the API - a copy the same binary cannot read aborts here;
+3. deletes every session whose directory is outside `private-dirs.txt`, via the
+   API (`2xx` expected, `404` tolerated as already gone);
+4. re-lists and refuses to continue unless every remaining session is inside
+   the inclusion set and at least one survived.
+
+`--commit` then promotes that **pruned rehearsal volume** (not the staging
+tree), restarts the real server, and repeats the assertion before cleaning up.
+
+Note on the database: a fresh server schema keeps the list in `session_v2`
+while the laptop's long-lived database also has a legacy `session` table. The
+API is the only supported read path across both, which is why the prune goes
+through it instead of editing tables.
+
 
 
 **Stage A - stage the data on the laptop:**

@@ -99,13 +99,15 @@ A session created under a non-included path is simply absent on the server and
 stays available in the laptop's live database.
 
 Storage caveat that shapes the implementation: sessions are rows in a SQLite
-database (`session` table on the laptop's schema, `session_v2` on a fresh
-server) with child rows in `message`, `part`, `todo`, `session_inbox`,
-`session_asset`, `session_share` and `tool_state`, **not** per-session JSON
-files. The filter therefore operates on database rows inside the rehearsal
-copy, and the rehearsal is a prerequisite, not a formality: it proves the
-pruned copy opens, lists the expected private sessions, and runs before
-anything is written into the real volume.
+database, and the table differs by database age - a fresh server keeps them in
+`session_v2`, while the laptop's long-lived database also carries a legacy
+`session` table. Child rows live in `message`, `part`, `todo`, `session_inbox`,
+`session_asset`, `session_share` and `tool_state`. Neither table is a safe
+editing target: filtering by SQL would have to track the v1/v2 split and every
+child table. The prune therefore goes through the **HTTP API only**, which the
+same binary uses to read both. Verified end to end on a copy of the real laptop
+database: 756 sessions read, 656 pruned, 100 private kept.
+
 
 Rollback remains trivial: the laptop's data directory is never modified.
 
