@@ -49,9 +49,11 @@ services:
       # Sessions, credentials, snapshots: survive container replacement,
       # image upgrades and reboots.
       - opencode-data:/root/.local/share/opencode
-      # Private project clones the agent works on.
-      - ${OPENCODE_WORKSPACE_DIR:?set OPENCODE_WORKSPACE_DIR in .env}:/workspace
-    working_dir: /workspace
+      # Private project clones the agent works on. Mounted at the TARGET path
+      # (default /home/stefan/DEV) so container paths match the laptop's
+      # absolute project root and migrated sessions resolve.
+      - ${OPENCODE_WORKSPACE_DIR:?set OPENCODE_WORKSPACE_DIR in .env}:${OPENCODE_WORKSPACE_TARGET:-/home/stefan/DEV}
+    working_dir: ${OPENCODE_WORKSPACE_TARGET:-/home/stefan/DEV}
     healthcheck:
       # The credential stays on the container side: the check reads it from the
       # container environment instead of the host command line.
