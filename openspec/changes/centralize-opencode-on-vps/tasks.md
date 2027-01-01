@@ -31,10 +31,11 @@
 
 ## 5. Session migration (design D6)
 
-- [ ] 5.1 (pending user execution) Stop the laptop's local OpenCode service, copy `~/.local/share/opencode` into the server's data volume, restart, and verify from the laptop via `opencode --server` that pre-migration sessions for an existing project are listed and continuable.
-  - Deferred: the orchestrating OpenCode session runs on this laptop, so the quiescence guard (`pgrep -af opencode`) would correctly abort. Run the block in `runbook.md` §1.5 from a plain terminal after closing this session.
+- [ ] 5.1 (pending user execution) Stop the laptop's local OpenCode service, stage `~/.local/share/opencode` to the VPS, run `infra/vps/migrate.sh` (rehearsal, then `--commit`), and verify from the laptop via `opencode --server` that pre-migration sessions for an existing project are listed and continuable.
+  - Deferred: the orchestrating OpenCode session runs on this laptop, so the quiescence guard (`pgrep -af opencode`) would correctly abort. Run the three stages in `runbook.md` §1.5 from a plain terminal after closing this session.
+  - Tested this round on the VPS with a synthetic staging tree: rehearsal healthy on 4097 -> `--commit` -> real server healthy with `/api/info` 200 -> rehearsal project, volume and staging dir removed; abort path (stdin closed) left the real volume at its previous file count and removed all rehearsal state.
 - [ ] 5.2 (pending user execution) Archive the laptop's original data directory (rename, keep in place). Verify: the archive is intact and the server works independently of it.
-  - Deferred: must follow 5.1 in the same window.
+  - Archive semantics pending decision: runbook §1.6 now carries a placeholder and no archive command. Do not rename or delete the laptop's data directory until the decision lands.
 
 ## 6. Client access and runbook (design D7, specs device-client-access)
 

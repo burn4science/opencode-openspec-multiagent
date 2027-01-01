@@ -14,7 +14,7 @@ Design references are in `openspec/changes/centralize-opencode-on-vps/design.md`
 | Hub repo checkout (single source of truth) | VPS `~/opencode-central` |
 | Compose project + `.env` | same directory, `infra/vps/.env` |
 | Session database, credentials, snapshots | named volume `opencode_opencode-data` |
-| Private project clones the agent works on | VPS `~/opencode-workspace` |
+| Private project clones the agent works on | VPS `~/DEV`, mounted in the container at `/home/stefan/DEV` |
 | Server address | `<wg-ip>:4096`, published on the WireGuard address only |
 
 The container runs `opencode serve --hostname 0.0.0.0 --port 4096`. The port is
@@ -124,7 +124,8 @@ values with `ssh ... "umask 077; sed -i ..."`). Required keys:
 | `OPENCODE_WG_IP` | WireGuard address of the VPS, for example `192.168.178.207` |
 | `OPENCODE_PORT` | host port, default `4096` |
 | `OPENCODE_REPO_DIR` | absolute path of the checkout, e.g. `/home/<user>/opencode-central` |
-| `OPENCODE_WORKSPACE_DIR` | absolute path of the workspace, e.g. `/home/<user>/opencode-workspace` |
+| `OPENCODE_WORKSPACE_DIR` | absolute host path of the workspace, convention `~/DEV` |
+| `OPENCODE_WORKSPACE_TARGET` | container mount path, default `/home/stefan/DEV`; must match the laptop's project root so sessions line up |
 | `OPENCODE_GIT_NAME` / `OPENCODE_GIT_EMAIL` | identity for the agent's commits |
 | `OPENCODE_PASSWORD` | generated above, never typed by hand |
 | `MISTRAL_API_KEY`, `MELIOUS_API_KEY`, `HERMES_API_KEY`, `CONTEXT7_API_KEY` | provider keys |
@@ -137,7 +138,7 @@ values with `ssh ... "umask 077; sed -i ..."`). Required keys:
 ### 1.3 Prepare the workspace and start the service
 
 ```bash
-ssh vps-2nd-brain 'mkdir -p ~/opencode-workspace'
+ssh vps-2nd-brain 'mkdir -p ~/DEV'
 ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps && docker compose up -d --build'
 ```
 
@@ -162,9 +163,11 @@ Do this only during the move, and run it while **no OpenCode is running on the
 laptop**. The orchestrating session that planned this deployment counts as
 running: close every TUI first, then run the block in a plain terminal.
 
-It is a one-way copy; the laptop's data is never modified. The copy spans two
-hosts, so it has two halves: staging on the laptop, then the volume copy on the
-VPS.
+It is a one-way copy; the laptop's data is never modified. The VPS side runs
+`infra/vps/migrate.sh`, which rehearses the migration before touching the real
+data.
+
+**Stage A - stage the data on the laptop:**
 
 ```bash
 # --- on the LAPTOP ---
@@ -190,42 +193,61 @@ mode this step guards against).
 ssh vps-2nd-brain 'du -sh ~/opencode-migration; ls ~/opencode-migration | head'
 ```
 
+**Stage B - rehearsal (non-destructive):**
+
 ```bash
 # --- on the VPS ---
 cd ~/opencode-central/infra/vps
-
-# 4. copy the staging tree into the named volume through a throwaway container
-docker run --rm \
-  -v ~/opencode-migration:/src:ro \
-  -v opencode_opencode-data:/dst \
-  alpine sh -c 'cp -a /src/. /dst/'
-
-# 5. remove the staging copy (the laptop keeps the original until section 1.6)
-rm -rf ~/opencode-migration
+./migrate.sh
 ```
 
-```bash
-# --- on the LAPTOP, after the copy ---
-# 6. restart the server-side container so it reopens the migrated database
-ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps && docker compose restart opencode'
+This copies the staged data into a throwaway rehearsal project (its own
+container, its own volume, port 4097 on the same WireGuard address), waits
+until it is healthy, and prints the session list it can see.
 
-# 7. list sessions against the server
+Verify the rehearsal before committing:
+
+```bash
+# from a VPN client: open the rehearsal, compare sessions and a project listing
+opencode --server http://<wg-ip>:4097
+```
+
+A rehearsal that fails, or a prompt you decline, aborts with the real data
+volume untouched. The rehearsal container and volume are removed either way.
+
+**Stage C - commit:**
+
+```bash
+# --- on the VPS, after the rehearsal looked right ---
+cd ~/opencode-central/infra/vps
+./migrate.sh --commit
+```
+
+This copies the staged data into the real data volume, restarts the real
+server, waits for a healthy `/api/info` (HTTP 200), prints the session list, and
+only then removes the staging directory. **If it reports a failure it stops and
+keeps the staging data**; nothing is deleted until the server is verified.
+
+```bash
+# --- on the LAPTOP, after the commit ---
+# list sessions against the real server
 opencode --server http://<wg-ip>:4096
 ```
 
 Verify that a pre-migration session for an existing project is listed and can be
-continued. The session list is validated before the migration is considered done.
+continued. Sessions are keyed by absolute project path, which is why the
+workspace is mounted at the laptop's own project root (`/home/stefan/DEV`); a
+session created under a different path will not line up.
 
-If the guard aborts, nothing has been copied yet; close OpenCode and start over.
+<!-- archive step pending decision -->
 
 ### 1.6 Archive the laptop's original data
 
-```bash
-mv ~/.local/share/opencode ~/.local/share/opencode.pre-central-$(date +%Y%m%d)
-```
-
-Keep the archive. It is the rollback path and also holds the local credentials;
-delete it only after a week of trouble-free use.
+**Pending decision.** Whether the laptop's `~/.local/share/opencode` should be
+renamed to an archive, kept as-is, or handled differently is still being
+decided by the architect. No archive step is documented here until that lands;
+do not rename or delete the laptop's data directory in the meantime. It remains
+the rollback path for this migration.
 
 ## 2. Connect the clients
 
@@ -301,9 +323,9 @@ the central server (web UI or a client pointed at it), never as a local clone.
 ## 6. Rollback
 
 1. `ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps && docker compose down'`
-2. Restore the laptop's archived data: `mv ~/.local/share/opencode.pre-central-* ~/.local/share/opencode`
+2. The laptop's data directory was never modified if the archive step is still pending; if it was archived, move it back
 3. Optional: `docker volume rm opencode_opencode-data` and delete `~/opencode-central`.
 
-The laptop's archive and the pre-change config backup
+The laptop's own data directory and the pre-change config backup
 (`~/.local/state/opencode-backups/pre-centralize-*`) restore the previous world;
 nothing on the VPS is needed to get back to it.
