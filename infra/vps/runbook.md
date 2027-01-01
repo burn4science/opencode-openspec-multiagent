@@ -257,10 +257,17 @@ cd ~/opencode-central/infra/vps
 ./migrate.sh --commit
 ```
 
-This copies the staged data into the real data volume, restarts the real
-server, waits for a healthy `/api/info` (HTTP 200), prints the session list, and
-only then removes the staging directory. **If it reports a failure it stops and
-keeps the staging data**; nothing is deleted until the server is verified.
+This copies the **pruned rehearsal volume** (not the staging tree) into the real
+data volume. It stops the real server first, copies with both servers quiesced,
+then starts the server again, waits for a healthy `/api/info` (HTTP 200), repeats
+the private-only assertion, and only then removes the staging directory. **If it
+reports a failure it stops and keeps the staging data**; nothing is deleted until
+the server is verified.
+
+A re-run after a failed commit is **additive**: the copy merges into the real
+volume and never deletes, so sessions already on the server survive and nothing
+that leaked earlier is removed. If you need a truly clean target, reset the data
+volume first (see the note above).
 
 ```bash
 # --- on the LAPTOP, after the commit ---

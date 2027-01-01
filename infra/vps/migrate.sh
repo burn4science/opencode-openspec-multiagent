@@ -215,11 +215,18 @@ if $COMMIT; then
   docker volume inspect "${PROJECT}_opencode-data" >/dev/null 2>&1 || die \
     "pruned rehearsal volume not found; run the rehearsal stage first (it produces the pruned copy)"
 
+  # Quiesce BOTH servers before copying: the real container holds the SQLite
+  # database open (a copy under it is torn), and the rehearsal container must
+  # not touch its volume while it is being read. Both are stopped, then the
+  # real one is started again by `up -d` below.
+  docker rm -f "$REHEARSAL_CONTAINER" >/dev/null 2>&1 || true
+  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" stop opencode >/dev/null
+
   log "copying the pruned rehearsal volume into the real data volume ($REAL_VOLUME)"
   copy_volume_into "${PROJECT}_opencode-data" "$REAL_VOLUME"
-  log "restarting the real server"
+
+  log "starting the real server"
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d >/dev/null
-  docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" restart opencode >/dev/null
 
   if ! wait_healthy opencode-server; then
     log "real server did not become healthy; the rehearsal volume is kept, staging is kept"
@@ -243,6 +250,17 @@ fi
 
 log "== stage 1: rehearsal =="
 cleanup_scratch
+# Until the prune has been verified, any exit path - an unhandled failure, a
+# Ctrl-C, a dropped ssh session - must not leave a partial, UNPRUNED rehearsal
+# volume behind: --commit promotes on volume existence alone. The trap is
+# cleared once assert_only_private has passed, so the "kept for inspection"
+# state is reachable only for a verified-private copy.
+#
+# Signals are handled explicitly because a background job ignores SIGINT (Ctrl-C
+# via job control, or an ssh channel close) and would otherwise keep running:
+# both interrupt paths must exit, and the EXIT trap then cleans up.
+trap cleanup_scratch EXIT
+trap 'die "interrupted; the real data volume is untouched"' INT TERM
 
 log "copying $STAGING into the rehearsal volume ${PROJECT}_opencode-data"
 # Create the volume through compose so it carries the project labels; a raw
@@ -294,6 +312,10 @@ if ! assert_only_private "$STAGE_BASE" "$PASSWORD"; then
   cleanup_scratch
   die "post-prune assertion failed; nothing was committed"
 fi
+
+# Verified private-only: from here the rehearsal volume may survive on purpose
+# (kept for inspection, or promoted by --commit below).
+trap - EXIT INT TERM
 
 log "private sessions in the rehearsal:"
 list_sessions "$STAGE_BASE" "$PASSWORD"

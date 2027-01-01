@@ -79,7 +79,6 @@ Alternatives rejected: `opencode pair --remote` / OpenTunnel (public third-party
 Git inside the container authenticates via a fine-grained GitHub PAT (read/write, scoped to the private repos) from `.env`, wired through a git credential helper that echoes the env var — the token never lands on disk in a repo, in `.git/config`, or in logs. Commit identity comes from the container environment (`GIT_AUTHOR_*` / `GIT_COMMITTER_*`, set by compose from `.env`), so no gitconfig file is mounted. The image marks workspace checkouts safe (`safe.directory = *`) because they are owned by the host deploy user while the container runs as root.
 
 ### D6: Session migration — private-only copy, laptop DB stays live
-
 The business/private boundary is the deciding constraint: **business projects stay
 on the laptop**, so the laptop's local OpenCode database stays live and is never
 archived, renamed or emptied. Only private project work moves to the server.
@@ -110,6 +109,10 @@ database: 756 sessions read, 656 pruned, 100 private kept.
 
 
 Rollback remains trivial: the laptop's data directory is never modified.
+
+The real server is stopped for the duration of the copy, because its open
+SQLite handle would otherwise see a torn database mid-copy; the rehearsal
+container is stopped for the same reason before its volume is read.
 
 ### D7: Deployment path
 
