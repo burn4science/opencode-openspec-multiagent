@@ -139,11 +139,13 @@ prune_sessions() {
       *) printf 'DELETE %s -> %s\n' "$id" "$code" >&2; return 1 ;;
     esac
     deleted=$((deleted + 1))
-    printf 'pruned: %s (%s)\n' "$id" "$dir"
+    printf 'pruned: %s (%s)\n' "$id" "$dir" >&2
   done < <(list_sessions_tsv "$base" "$password")
 
-  log "prune: $kept kept, $deleted deleted"
-  echo "$kept"
+  # stdout carries only the count; progress goes to stderr so callers can
+  # capture the number with $(...).
+  printf 'prune: %s kept, %s deleted\n' "$kept" "$deleted" >&2
+  printf '%s\n' "$kept"
 }
 
 # Assert that every remaining session is inside the inclusion set and that at
@@ -243,6 +245,10 @@ log "== stage 1: rehearsal =="
 cleanup_scratch
 
 log "copying $STAGING into the rehearsal volume ${PROJECT}_opencode-data"
+# Create the volume through compose so it carries the project labels; a raw
+# `docker volume create` would make compose warn about a foreign volume.
+docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" \
+  create --no-recreate >/dev/null 2>&1 || true
 copy_staged_into "${PROJECT}_opencode-data"
 
 log "starting the temporary project $PROJECT on ${WG_IP}:${STAGE_PORT}"
