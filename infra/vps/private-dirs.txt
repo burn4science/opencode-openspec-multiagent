@@ -14,8 +14,10 @@
 # Harness work
 /home/stefan/.agents
 
-# Private project root itself (sessions about the centralization work)
-/home/stefan/DEV
+# Private project root itself: sessions created directly in /home/stefan/DEV
+# (the centralization work). Marked #exact so the business projects underneath
+# are NOT swept in; each private project is listed on its own line below.
+/home/stefan/DEV #exact
 
 # Private project trees
 /home/stefan/DEV/bus-zeiterfassung

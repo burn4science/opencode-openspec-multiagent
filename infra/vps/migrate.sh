@@ -23,6 +23,8 @@ HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 COMPOSE_FILE="${COMPOSE_FILE:-$HERE/docker-compose.yml}"
 ENV_FILE="${ENV_FILE:-$HERE/.env}"
 STAGING="${STAGING:-$HOME/opencode-migration}"
+INCLUSION_FILE="${INCLUSION_FILE:-$HERE/private-dirs.txt}"
+PRIVATE_MATCH="${PRIVATE_MATCH:-$HERE/private-match.sh}"
 
 PROJECT=opencode-rehearsal
 REAL_VOLUME=opencode_opencode-data
@@ -71,9 +73,107 @@ copy_staged_into() {
     alpine sh -c 'cp -a /src/. /dst/'
 }
 
+# Copy one volume into another (used to promote the pruned rehearsal volume).
+copy_volume_into() {
+  local from=$1 to=$2
+  docker run --rm \
+    -v "$from:/src:ro" \
+    -v "$to:/dst" \
+    alpine sh -c 'cp -a /src/. /dst/'
+}
+
+# Print "<id>\t<directory>" for every session, following the cursor.
+list_sessions_tsv() {
+  local base=$1 password=$2 cursor="" page out next id dir
+  while :; do
+    if [ -z "$cursor" ]; then
+      out=$(curl -fsS -u "opencode:$password" "$base/api/session?limit=100" 2>/dev/null) || return 1
+    else
+      out=$(curl -fsS -u "opencode:$password" "$base/api/session?limit=100&cursor=$cursor" 2>/dev/null) || return 1
+    fi
+    # one line per session: id <TAB> directory; a null directory becomes ""
+    printf '%s' "$out" | python3 -c '
+import sys, json
+try:
+    payload = json.load(sys.stdin)
+except Exception:
+    sys.exit(1)
+for s in payload.get("data") or []:
+    print("%s\t%s" % (s.get("id", ""), (s.get("location") or {}).get("directory") or (s.get("directory") or "")))
+' || return 1
+    next=$(printf '%s' "$out" | python3 -c '
+import sys, json
+try:
+    payload = json.load(sys.stdin)
+except Exception:
+    print(""); raise SystemExit(0)
+c = payload.get("cursor") or {}
+print(c.get("next") or "")
+')
+    [ -z "$next" ] && break
+    [ "$next" = "$cursor" ] && break
+    cursor=$next
+  done
+}
+
+# Count sessions on a server; fails when the endpoint is not usable.
+count_sessions() {
+  list_sessions_tsv "$1" "$2" | grep -c . || true
+}
+
+# Prune sessions whose directory is outside the inclusion set, via the API.
+# Prints one line per deletion. Returns non-zero on a failed DELETE.
+prune_sessions() {
+  local base=$1 password=$2 deleted=0 kept=0 code id dir
+  while IFS=$'\t' read -r id dir; do
+    [ -z "$id" ] && continue
+    if "$PRIVATE_MATCH" "$dir" "$INCLUSION_FILE"; then
+      kept=$((kept + 1))
+      continue
+    fi
+    code=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE \
+      -u "opencode:$password" "$base/api/session/$id") || return 1
+    case "$code" in
+      2??) : ;;
+      404) : ;; # already gone
+      *) printf 'DELETE %s -> %s\n' "$id" "$code" >&2; return 1 ;;
+    esac
+    deleted=$((deleted + 1))
+    printf 'pruned: %s (%s)\n' "$id" "$dir"
+  done < <(list_sessions_tsv "$base" "$password")
+
+  log "prune: $kept kept, $deleted deleted"
+  echo "$kept"
+}
+
+# Assert that every remaining session is inside the inclusion set and that at
+# least one session survived. Returns non-zero with a reason on any violation.
+assert_only_private() {
+  local base=$1 password=$2 id dir bad=0 total=0
+  while IFS=$'\t' read -r id dir; do
+    [ -z "$id" ] && continue
+    total=$((total + 1))
+    if ! "$PRIVATE_MATCH" "$dir" "$INCLUSION_FILE"; then
+      printf 'ASSERT FAIL: session outside inclusion set: %s (%s)\n' "$id" "$dir" >&2
+      bad=$((bad + 1))
+    fi
+  done < <(list_sessions_tsv "$base" "$password")
+
+  if [ "$bad" -gt 0 ]; then
+    printf 'ASSERT FAIL: %s of %s sessions are outside the inclusion set\n' "$bad" "$total" >&2
+    return 1
+  fi
+  if [ "$total" -le 0 ]; then
+    printf 'ASSERT FAIL: no sessions remain; refusing to commit an empty history\n' >&2
+    return 1
+  fi
+  log "assert: $total sessions, all inside the inclusion set"
+  return 0
+}
+
 list_sessions() {
   local base=$1 password=$2
-  curl -fsS -u "opencode:$password" "$base/api/session?limit=5" 2>/dev/null || true
+  list_sessions_tsv "$base" "$password" | head -n 5
 }
 
 COMMIT=false
@@ -107,30 +207,35 @@ TARGET=${TARGET:-/home/stefan/DEV}
 
 if $COMMIT; then
   log "== stage 2: commit =="
-  log "copying $STAGING into the real data volume ($REAL_VOLUME)"
-  copy_staged_into "$REAL_VOLUME"
 
+  # The rehearsal volume is the source of truth: it is the copy that was
+  # pruned and asserted. Refuse to commit anything else.
+  docker volume inspect "${PROJECT}_opencode-data" >/dev/null 2>&1 || die \
+    "pruned rehearsal volume not found; run the rehearsal stage first (it produces the pruned copy)"
+
+  log "copying the pruned rehearsal volume into the real data volume ($REAL_VOLUME)"
+  copy_volume_into "${PROJECT}_opencode-data" "$REAL_VOLUME"
   log "restarting the real server"
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d >/dev/null
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" restart opencode >/dev/null
 
-  wait_healthy opencode-server || {
-    log "server did not become healthy; scratch project kept for inspection"
+  if ! wait_healthy opencode-server; then
+    log "real server did not become healthy; the rehearsal volume is kept, staging is kept"
     die "health check failed after the copy"
-  }
+  fi
   code=$(curl -s -o /dev/null -w '%{http_code}' -u "opencode:$PASSWORD" \
     "http://$WG_IP:4096/api/info" || true)
   [ "$code" = "200" ] || die "server answered $code on /api/info after the copy"
 
   log "server healthy after migration"
-  log "sessions now on the server:"
-  list_sessions "http://$WG_IP:4096" "$PASSWORD" | head -c 500
-  echo
+  if ! assert_only_private "http://$WG_IP:4096" "$PASSWORD"; then
+    die "post-commit assertion failed; the rehearsal volume is kept for inspection"
+  fi
 
-  log "removing the scratch project, the scratch volume and the staging directory"
+  log "removing the rehearsal project, its volume and the staging directory"
   cleanup_scratch
   rm -rf -- "$STAGING"
-  log "done: the real server runs on migrated data"
+  log "done: the real server runs on migrated, private-only data"
   exit 0
 fi
 
@@ -157,20 +262,46 @@ wait_healthy "$REHEARSAL_CONTAINER" || {
 }
 
 log "rehearsal healthy on http://${WG_IP}:${STAGE_PORT}"
-log "session list from the rehearsal (evidence):"
-list_sessions "http://${WG_IP}:${STAGE_PORT}" "$PASSWORD" | head -c 500
-echo
+
+STAGE_BASE="http://${WG_IP}:${STAGE_PORT}"
+
+# Migration assertion: a copy the same binary cannot read yields zero sessions.
+# That is a schema-read failure, not an empty history: stop and report.
+BEFORE=$(count_sessions "$STAGE_BASE" "$PASSWORD" || echo "error")
+case "$BEFORE" in
+  '' | error | 0)
+    docker logs "$REHEARSAL_CONTAINER" 2>&1 | tail -20 || true
+    cleanup_scratch
+    die "the rehearsal server lists no sessions from the staged copy (schema-read failure); refusing to continue"
+    ;;
+esac
+log "migration assertion: $BEFORE sessions readable from the copied database"
+
+log "pruning sessions outside the inclusion set ($INCLUSION_FILE)"
+KEPT=$(prune_sessions "$STAGE_BASE" "$PASSWORD") || {
+  cleanup_scratch
+  die "prune failed; the real data volume is untouched"
+}
+log "kept $KEPT private sessions"
+
+if ! assert_only_private "$STAGE_BASE" "$PASSWORD"; then
+  cleanup_scratch
+  die "post-prune assertion failed; nothing was committed"
+fi
+
+log "private sessions in the rehearsal:"
+list_sessions "$STAGE_BASE" "$PASSWORD"
 log ""
 log "The real data volume has NOT been touched."
-log "Inspect the rehearsal at http://${WG_IP}:${STAGE_PORT} with your usual password."
-log "Nothing was copied to the real server yet."
+log "Inspect the rehearsal at ${STAGE_BASE} with your usual password."
+log "The pruned rehearsal volume is what --commit will promote."
 
 if [ ! -t 0 ]; then
-  cleanup_scratch
+  log "The pruned rehearsal volume is kept, so 'migrate.sh --commit' can promote it."
   die "no terminal for confirmation; nothing was committed (re-run interactively or pass --commit)"
 fi
 
-printf 'Commit this migration to the real server? [y/N] '
+printf 'Commit this pruned migration to the real server? [y/N] '
 answer=""
 read -r answer || answer=""
 case "$answer" in

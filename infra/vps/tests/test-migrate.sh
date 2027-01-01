@@ -97,6 +97,37 @@ test_commit_requires_explicit_opt_in() {
     || fail "abort message explains why" "out: $out"
 }
 
+test_commit_refuses_without_rehearsal_volume() {
+  local staged envf
+  staged="$WORKSPACE/staged3"
+  envf="$WORKSPACE/fake.env"
+  mkdir -p "$staged"
+  : >"$staged/opencode.db"
+  cat >"$envf" <<'EOF'
+OPENCODE_WG_IP=192.0.2.1
+OPENCODE_PASSWORD=dummy
+EOF
+  local out status
+  # No rehearsal volume exists in this sandbox: --commit must refuse rather
+  # than copy the unpruned staging tree into the real volume.
+  out=$(STAGING="$staged" ENV_FILE="$envf" "$SCRIPT" --commit 2>&1); status=$?
+  [ "$status" -ne 0 ] && pass "--commit without a rehearsal volume exits non-zero" \
+    || fail "--commit without a rehearsal volume exits non-zero" "status $status"
+  grep -qi 'rehearsal' <<<"$out" && pass "--commit names the missing rehearsal volume" \
+    || fail "--commit names the missing rehearsal volume" "out: $out"
+}
+
+test_inclusion_file_is_present() {
+  local inc
+  inc="$HERE/../private-dirs.txt"
+  [ -f "$inc" ] && pass "private-dirs.txt ships with the tooling" \
+    || fail "private-dirs.txt ships with the tooling"
+  grep -q '/home/stefan/.agents' "$inc" && pass "inclusion list covers the harness dir" \
+    || fail "inclusion list covers the harness dir"
+  grep -q '/home/stefan/DEV #exact' "$inc" && pass "DEV root is marked exact-only" \
+    || fail "DEV root is marked exact-only"
+}
+
 test_exists_and_executable
 test_syntax
 test_help_exits_zero
@@ -105,6 +136,8 @@ test_missing_staging_dir_aborts_non_destructively
 test_empty_staging_dir_rejected
 test_requires_dockerfile_context
 test_commit_requires_explicit_opt_in
+test_commit_refuses_without_rehearsal_volume
+test_inclusion_file_is_present
 
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
