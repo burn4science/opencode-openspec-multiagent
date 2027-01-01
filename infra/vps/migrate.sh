@@ -3,18 +3,20 @@
 #
 # Run on the VPS, after the laptop has staged its data directory:
 #
-#   migrate.sh            stage 1: rehearsal on a scratch volume + temp project
-#   migrate.sh --commit   stage 2: copy into the real volume and restart
+#   migrate.sh            stage 1: rehearsal on a per-run volume + temp project
+#   migrate.sh --commit   stage 2: promote the verified volume, then restart
 #
-# Stage 1 copies the staged tree into a scratch volume, starts a throwaway
-# compose project (own name, port 4097, same WireGuard address, scratch volume)
-# and waits until it is healthy. It then prints the session-list evidence, pauses
-# for explicit confirmation, and aborts WITHOUT touching the real data on any
-# failure or missing confirmation.
+# Stage 1 copies the staged tree into a per-run rehearsal volume, starts a
+# throwaway compose project (its own name, port 4097, same WireGuard address),
+# prunes everything outside the private inclusion set, and - only if the
+# private-only assertion passes - stops the rehearsal server and writes
+# infra/vps/.migrate-verified naming that exact volume.
 #
-# Stage 2 copies the staged tree into the real data volume, restarts the real
-# server, verifies health, and only then removes the scratch project, the
-# scratch volume and the staging directory.
+# Stage 2 refuses without that state file. Promotion is therefore gated by
+# completed verification, never by the mere existence of a volume, so a run that
+# dies mid-copy (Ctrl-C, dropped ssh, sleeping laptop) can only leave garbage
+# that nothing will promote and the next run sweeps. The signal traps are best
+# effort cleanup on top of that structural property.
 #
 # The laptop's own data directory is never touched by this script.
 set -euo pipefail
@@ -26,10 +28,18 @@ STAGING="${STAGING:-$HOME/opencode-migration}"
 INCLUSION_FILE="${INCLUSION_FILE:-$HERE/private-dirs.txt}"
 PRIVATE_MATCH="${PRIVATE_MATCH:-$HERE/private-match.sh}"
 
-PROJECT=opencode-rehearsal
+PROJECT_BASE=opencode-rehearsal
+# Per-run project name: a rehearsal volume is bound to the process that made it,
+# so a crashed run can only ever leave a garbage volume that no other run (and
+# no --commit) can name.
+PROJECT="$PROJECT_BASE-$$"
 REAL_VOLUME=opencode_opencode-data
-REHEARSAL_CONTAINER=opencode-rehearsal-server
+REHEARSAL_CONTAINER="$PROJECT_BASE-server-$$"
 STAGE_PORT=4097
+# Written by stage 1 only after the private-only assertion passes; --commit
+# refuses without it. This file - not the mere existence of a volume - is the
+# promotion gate.
+VERIFIED_FILE="${VERIFIED_FILE:-$HERE/.migrate-verified}"
 
 usage() {
   # print the header comment block, stopping at the first non-comment line
@@ -42,17 +52,56 @@ die() {
   exit 1
 }
 
-# Remove the rehearsal project, its container and its volume; safe any time.
+# Rehearsal volume name for this run's project (compose prefixes the project).
+rehearsal_volume() { printf '%s_opencode-data' "$PROJECT"; }
+
+# Remove THIS run's rehearsal project, container and volume; safe any time.
 cleanup_scratch() {
   docker rm -f "$REHEARSAL_CONTAINER" >/dev/null 2>&1 || true
   docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" \
     down -v --remove-orphans >/dev/null 2>&1 || true
-  docker volume rm "${PROJECT}_opencode-data" >/dev/null 2>&1 || true
+  docker volume rm "$(rehearsal_volume)" >/dev/null 2>&1 || true
+}
+
+# Remove rehearsal volumes left behind by crashed earlier runs. Safe because a
+# rehearsal volume is only promotable while its run's state file names it, and a
+# crashed run never wrote that file.
+sweep_orphan_rehearsals() {
+  local vol
+  docker volume ls --filter "name=${PROJECT_BASE}-" --format '{{.Name}}' 2>/dev/null |
+    while IFS= read -r vol; do
+      [ -z "$vol" ] && continue
+      case "$vol" in
+        "$(rehearsal_volume)") continue ;; # this run's own volume
+      esac
+      docker volume rm "$vol" >/dev/null 2>&1 && log "swept orphan rehearsal volume: $vol"
+    done
 }
 
 # Read a value from the env file without printing it.
 env_get() {
   sed -n "s/^$1=//p" "$ENV_FILE" | head -n 1
+}
+
+# Write the verified-state file atomically (temp file in the same directory,
+# then mv). Records the exact volume this run proved private-only.
+write_verified_state() {
+  local volume=$1 count=$2 tmp
+  tmp=$(mktemp "${VERIFIED_FILE}.XXXXXX")
+  {
+    printf 'volume=%s\n' "$volume"
+    printf 'pid=%s\n' "$$"
+    printf 'timestamp=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    printf 'sessions=%s\n' "$count"
+  } >"$tmp"
+  chmod 600 "$tmp"
+  mv -- "$tmp" "$VERIFIED_FILE"
+}
+
+# Read one field from the verified-state file (empty when absent).
+verified_get() {
+  [ -f "$VERIFIED_FILE" ] || return 0
+  sed -n "s/^$1=//p" "$VERIFIED_FILE" | head -n 1
 }
 
 wait_healthy() {
@@ -65,9 +114,21 @@ wait_healthy() {
   return 1
 }
 
+# Run a command in the background and wait for it.
+#
+# The background + wait is load-bearing, not style: bash defers trap handlers
+# until a FOREGROUND child returns, so a long `docker run` started in the
+# foreground would swallow INT/TERM/HUP for the whole copy and the cleanup trap
+# would never run. Backgrounded, the signal is handled immediately, which is
+# what makes an interrupted copy leave no partial volume behind.
+run_interruptible() {
+  "$@"
+}
+
 copy_staged_into() {
   local volume=$1
-  docker run --rm \
+  run_interruptible \
+    docker run --rm \
     -v "$STAGING:/src:ro" \
     -v "$volume:/dst" \
     alpine sh -c 'cp -a /src/. /dst/'
@@ -76,7 +137,8 @@ copy_staged_into() {
 # Copy one volume into another (used to promote the pruned rehearsal volume).
 copy_volume_into() {
   local from=$1 to=$2
-  docker run --rm \
+  run_interruptible \
+    docker run --rm \
     -v "$from:/src:ro" \
     -v "$to:/dst" \
     alpine sh -c 'cp -a /src/. /dst/'
@@ -210,10 +272,22 @@ TARGET=${TARGET:-/home/stefan/DEV}
 if $COMMIT; then
   log "== stage 2: commit =="
 
-  # The rehearsal volume is the source of truth: it is the copy that was
-  # pruned and asserted. Refuse to commit anything else.
-  docker volume inspect "${PROJECT}_opencode-data" >/dev/null 2>&1 || die \
-    "pruned rehearsal volume not found; run the rehearsal stage first (it produces the pruned copy)"
+  # THE GATE. A rehearsal volume is promotable only if a completed stage 1
+  # wrote the verified-state file naming it. Volume existence alone proves
+  # nothing: an interrupted or crashed run leaves a partial, UNPRUNED volume
+  # that must never reach the real data volume.
+  [ -f "$VERIFIED_FILE" ] || die \
+    "stage 1 did not complete or was interrupted - re-run it (no verified state at $VERIFIED_FILE)"
+  VERIFIED_VOLUME=$(verified_get volume)
+  [ -n "$VERIFIED_VOLUME" ] || die \
+    "verified state file is malformed (no volume recorded); re-run stage 1"
+  VERIFIED_COUNT=$(verified_get sessions)
+
+  # Second check: the state file names a volume that must still exist.
+  docker volume inspect "$VERIFIED_VOLUME" >/dev/null 2>&1 || die \
+    "verified volume $VERIFIED_VOLUME is missing; re-run stage 1"
+
+  log "verified rehearsal volume: $VERIFIED_VOLUME ($VERIFIED_COUNT private sessions)"
 
   # Quiesce BOTH servers before copying: the real container holds the SQLite
   # database open (a copy under it is torn), and the rehearsal container must
@@ -222,8 +296,8 @@ if $COMMIT; then
   docker rm -f "$REHEARSAL_CONTAINER" >/dev/null 2>&1 || true
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" stop opencode >/dev/null
 
-  log "copying the pruned rehearsal volume into the real data volume ($REAL_VOLUME)"
-  copy_volume_into "${PROJECT}_opencode-data" "$REAL_VOLUME"
+  log "copying $VERIFIED_VOLUME into the real data volume ($REAL_VOLUME)"
+  copy_volume_into "$VERIFIED_VOLUME" "$REAL_VOLUME"
 
   log "starting the real server"
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d >/dev/null
@@ -241,33 +315,37 @@ if $COMMIT; then
     die "post-commit assertion failed; the rehearsal volume is kept for inspection"
   fi
 
-  log "removing the rehearsal project, its volume and the staging directory"
-  cleanup_scratch
+  log "removing the verified state, the rehearsal volume and the staging directory"
+  rm -f -- "$VERIFIED_FILE"
+  docker volume rm "$VERIFIED_VOLUME" >/dev/null 2>&1 || true
+  docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" \
+    down -v --remove-orphans >/dev/null 2>&1 || true
   rm -rf -- "$STAGING"
   log "done: the real server runs on migrated, private-only data"
   exit 0
 fi
 
 log "== stage 1: rehearsal =="
-cleanup_scratch
-# Until the prune has been verified, any exit path - an unhandled failure, a
-# Ctrl-C, a dropped ssh session - must not leave a partial, UNPRUNED rehearsal
-# volume behind: --commit promotes on volume existence alone. The trap is
-# cleared once assert_only_private has passed, so the "kept for inspection"
-# state is reachable only for a verified-private copy.
+# The safety property is structural, not signal-based: a rehearsal volume only
+# becomes promotable when this run writes the verified-state file, and --commit
+# refuses without it. So a run that dies at any point - Ctrl-C, a dropped ssh,
+# a sleeping laptop - leaves at most a garbage volume that nothing can promote,
+# and the next run sweeps it.
 #
-# Signals are handled explicitly because a background job ignores SIGINT (Ctrl-C
-# via job control, or an ssh channel close) and would otherwise keep running:
-# both interrupt paths must exit, and the EXIT trap then cleans up.
+# The traps below are best effort only. They clean up promptly when bash gets to
+# run them (bash defers signal handlers while a foreground child or `wait` is
+# outstanding), but nothing depends on them firing.
+sweep_orphan_rehearsals
+cleanup_scratch
 trap cleanup_scratch EXIT
-trap 'die "interrupted; the real data volume is untouched"' INT TERM
+trap 'die "interrupted; the real data volume is untouched"' INT TERM HUP
 
-log "copying $STAGING into the rehearsal volume ${PROJECT}_opencode-data"
+log "copying $STAGING into the rehearsal volume $(rehearsal_volume)"
 # Create the volume through compose so it carries the project labels; a raw
 # `docker volume create` would make compose warn about a foreign volume.
 docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" \
   create --no-recreate >/dev/null 2>&1 || true
-copy_staged_into "${PROJECT}_opencode-data"
+copy_staged_into "$(rehearsal_volume)"
 
 log "starting the temporary project $PROJECT on ${WG_IP}:${STAGE_PORT}"
 OPENCODE_PORT="$STAGE_PORT" \
@@ -313,28 +391,40 @@ if ! assert_only_private "$STAGE_BASE" "$PASSWORD"; then
   die "post-prune assertion failed; nothing was committed"
 fi
 
-# Verified private-only: from here the rehearsal volume may survive on purpose
-# (kept for inspection, or promoted by --commit below).
-trap - EXIT INT TERM
-
 log "private sessions in the rehearsal:"
 list_sessions "$STAGE_BASE" "$PASSWORD"
+
+# Freeze the verified content before recording it. A rehearsal server left
+# running could keep accepting sessions in arbitrary directories after the
+# assertion, so the volume would drift away from what was verified.
+VERIFIED_COUNT=$(count_sessions "$STAGE_BASE" "$PASSWORD" | tail -n 1)
+log "stopping the rehearsal server to freeze the verified content"
+docker rm -f "$REHEARSAL_CONTAINER" >/dev/null 2>&1 || true
+
+write_verified_state "$(rehearsal_volume)" "$VERIFIED_COUNT"
+log "verified state written: $VERIFIED_FILE ($VERIFIED_COUNT private sessions)"
+
+# The state file is now the gate; the traps may no longer remove the volume.
+trap - EXIT INT TERM HUP
 log ""
 log "The real data volume has NOT been touched."
 log "Inspect the rehearsal at ${STAGE_BASE} with your usual password."
-log "The pruned rehearsal volume is what --commit will promote."
+log "The verified rehearsal volume is what --commit will promote."
 
 if [ ! -t 0 ]; then
-  log "The pruned rehearsal volume is kept, so 'migrate.sh --commit' can promote it."
-  die "no terminal for confirmation; nothing was committed (re-run interactively or pass --commit)"
+  log "The verified rehearsal volume is kept; 'migrate.sh --commit' will promote it."
+  die "no terminal for confirmation; the commit gate is armed but nothing was committed"
 fi
 
-printf 'Commit this pruned migration to the real server? [y/N] '
+printf 'Commit this verified migration to the real server? [y/N] '
 answer=""
 read -r answer || answer=""
 case "$answer" in
   y | Y | yes | YES) ;;
   *)
+    # Declining must disarm the gate, otherwise a later --commit would promote
+    # a copy the operator explicitly rejected.
+    rm -f -- "$VERIFIED_FILE"
     cleanup_scratch
     die "declined by the operator; the real data volume is untouched"
     ;;

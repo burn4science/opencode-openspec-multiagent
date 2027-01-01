@@ -2,3 +2,4 @@
 .env
 infra/vps/.env
 node_modules/
+infra/vps/.migrate-verified

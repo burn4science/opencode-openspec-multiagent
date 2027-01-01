@@ -97,10 +97,11 @@ test_commit_requires_explicit_opt_in() {
     || fail "abort message explains why" "out: $out"
 }
 
-test_commit_refuses_without_rehearsal_volume() {
-  local staged envf
+test_commit_refuses_without_verified_state() {
+  local staged envf verified
   staged="$WORKSPACE/staged3"
   envf="$WORKSPACE/fake.env"
+  verified="$WORKSPACE/not-yet-verified"
   mkdir -p "$staged"
   : >"$staged/opencode.db"
   cat >"$envf" <<'EOF'
@@ -108,13 +109,17 @@ OPENCODE_WG_IP=192.0.2.1
 OPENCODE_PASSWORD=dummy
 EOF
   local out status
-  # No rehearsal volume exists in this sandbox: --commit must refuse rather
-  # than copy the unpruned staging tree into the real volume.
-  out=$(STAGING="$staged" ENV_FILE="$envf" "$SCRIPT" --commit 2>&1); status=$?
-  [ "$status" -ne 0 ] && pass "--commit without a rehearsal volume exits non-zero" \
-    || fail "--commit without a rehearsal volume exits non-zero" "status $status"
-  grep -qi 'rehearsal' <<<"$out" && pass "--commit names the missing rehearsal volume" \
-    || fail "--commit names the missing rehearsal volume" "out: $out"
+  # No verified state: --commit must refuse rather than copy anything, even if
+  # a (partial) rehearsal volume happened to exist.
+  out=$(STAGING="$staged" ENV_FILE="$envf" VERIFIED_FILE="$verified" \
+    "$SCRIPT" --commit 2>&1); status=$?
+  [ "$status" -ne 0 ] && pass "--commit without a verified state exits non-zero" \
+    || fail "--commit without a verified state exits non-zero" "status $status"
+  grep -qi 'stage 1 did not complete\|interrupted' <<<"$out" \
+    && pass "--commit explains that stage 1 did not complete" \
+    || fail "--commit explains that stage 1 did not complete" "out: $out"
+  [ ! -f "$verified" ] && pass "a refused commit writes no verified state" \
+    || fail "a refused commit writes no verified state"
 }
 
 test_inclusion_file_is_present() {
@@ -136,7 +141,7 @@ test_missing_staging_dir_aborts_non_destructively
 test_empty_staging_dir_rejected
 test_requires_dockerfile_context
 test_commit_requires_explicit_opt_in
-test_commit_refuses_without_rehearsal_volume
+test_commit_refuses_without_verified_state
 test_inclusion_file_is_present
 
 printf '\n%d passed, %d failed\n' "$PASS" "$FAIL"

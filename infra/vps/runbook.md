@@ -235,19 +235,29 @@ cd ~/opencode-central/infra/vps
 ./migrate.sh
 ```
 
-This copies the staged data into a throwaway rehearsal project (its own
-container, its own volume, port 4097 on the same WireGuard address), waits
-until it is healthy, and prints the session list it can see.
+This copies the staged data into a per-run rehearsal project (its own project
+name and volume, own container, port 4097 on the same WireGuard address), waits
+until it is healthy, prunes everything outside `private-dirs.txt`, and - only if
+the private-only assertion passes - stops that server to freeze the content and
+writes `infra/vps/.migrate-verified` naming the exact volume it verified.
 
 Verify the rehearsal before committing:
 
 ```bash
-# from a VPN client: open the rehearsal, compare sessions and a project listing
-opencode --server http://<wg-ip>:4097
+# from a VPN client: the rehearsal is stopped after verification, so read the
+# printed session list, or restart it to browse:
+#   docker compose -p opencode-rehearsal-<pid> --env-file .env up -d
 ```
 
 A rehearsal that fails, or a prompt you decline, aborts with the real data
-volume untouched. The rehearsal container and volume are removed either way.
+volume untouched and removes the state file, so a later `--commit` cannot
+promote a copy you rejected.
+
+**If stage 1 dies part-way** - Ctrl-C, a dropped SSH session, a laptop that
+sleeps - nothing is promotable. Promotion requires the state file, and the state
+file is only written after the assertion passes. What a dead run leaves behind is
+a garbage volume whose name no other run knows; the next `./migrate.sh` sweeps it
+automatically. Just re-run stage 1.
 
 **Stage C - commit:**
 
@@ -257,12 +267,15 @@ cd ~/opencode-central/infra/vps
 ./migrate.sh --commit
 ```
 
-This copies the **pruned rehearsal volume** (not the staging tree) into the real
-data volume. It stops the real server first, copies with both servers quiesced,
-then starts the server again, waits for a healthy `/api/info` (HTTP 200), repeats
-the private-only assertion, and only then removes the staging directory. **If it
-reports a failure it stops and keeps the staging data**; nothing is deleted until
-the server is verified.
+This promotes **exactly the volume named in `.migrate-verified`** (not the
+staging tree, not "whatever volume exists"). It stops the real server first,
+copies with both servers quiesced, starts the server again, waits for a healthy
+`/api/info` (HTTP 200), repeats the private-only assertion, and only then removes
+the state file, the rehearsal volume and the staging directory.
+
+Without the state file it refuses: `stage 1 did not complete or was interrupted -
+re-run it`. That is the structural guarantee: no interrupted stage 1 can reach a
+promotion, because an interrupted stage 1 never wrote the state file.
 
 A re-run after a failed commit is **additive**: the copy merges into the real
 volume and never deletes, so sessions already on the server survive and nothing

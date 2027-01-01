@@ -114,6 +114,19 @@ The real server is stopped for the duration of the copy, because its open
 SQLite handle would otherwise see a torn database mid-copy; the rehearsal
 container is stopped for the same reason before its volume is read.
 
+**The safety property is structural, not signal-based.** A rehearsal volume is
+promotable only when stage 1 has written `infra/vps/.migrate-verified` naming that
+exact volume, and that file is written only after the private-only assertion has
+passed and the rehearsal server has been stopped to freeze its content. Each run
+uses its own project/volume name (PID-scoped), so a run that dies at any point -
+Ctrl-C, a dropped SSH session, a sleeping laptop - leaves at most a volume whose
+name no other run knows: nothing can promote it, and the next run sweeps it.
+Signal traps remain as prompt best-effort cleanup, but bash defers trap handlers
+while a foreground child or `wait` is outstanding, so correctness may not rest on
+them. A side benefit of stopping the rehearsal server before recording it: a
+server left running could keep accepting sessions in arbitrary directories after
+the assertion, so the volume could drift away from what was verified.
+
 ### D7: Deployment path
 
 The private laptop (this machine) has SSH access to the VPS. Deployment is executed from here following the runbook: clone the hub repo on the VPS, place `.env`, `docker compose up -d`, verify health check, run migration, then pair clients. The runbook also documents WireGuard hygiene for the business laptop (`AllowedIPs` = home network + transfer ranges only) and the upgrade procedure (bump pin, `docker compose pull && up -d`, keep clients current).
