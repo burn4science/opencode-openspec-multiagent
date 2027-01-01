@@ -172,6 +172,12 @@ sessions outside it must not reach the server.
 > (756 sessions, 656 pruned, 100 private kept) and against an all-business
 > fixture (146 pruned, commit refused). No staging warning applies.
 
+> **Done, no action needed:** the server's data volume was reset to pristine on
+> 2027-01-01 as a one-time pre-migration step (developer, after the prune tests
+> left test residue in it). The volume now holds a fresh empty database, so the
+> migration below starts from a clean server.
+
+
 The VPS side runs `infra/vps/migrate.sh`, which rehearses the migration before
 touching the real data.
 
