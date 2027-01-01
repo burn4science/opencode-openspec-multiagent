@@ -320,7 +320,16 @@ if $COMMIT; then
   docker volume rm "$VERIFIED_VOLUME" >/dev/null 2>&1 || true
   docker compose -p "$PROJECT" --env-file "$ENV_FILE" -f "$COMPOSE_FILE" \
     down -v --remove-orphans >/dev/null 2>&1 || true
-  rm -rf -- "$STAGING"
+  # Staged files may be root-owned (the rehearsal container touched them), so
+  # remove them through a throwaway container rather than failing as the host
+  # user and leaving the staging tree behind.
+  if ! rm -rf -- "$STAGING" 2>/dev/null; then
+    docker run --rm -v "$(dirname -- "$STAGING"):/parent" alpine \
+      rm -rf "/parent/$(basename -- "$STAGING")" >/dev/null 2>&1 || true
+  fi
+  if [ -e "$STAGING" ]; then
+    log "warning: staging directory could not be removed: $STAGING"
+  fi
   log "done: the real server runs on migrated, private-only data"
   exit 0
 fi
