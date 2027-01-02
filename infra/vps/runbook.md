@@ -11,9 +11,9 @@ Design references are in `openspec/changes/centralize-opencode-on-vps/design.md`
 
 | Piece | Location |
 |---|---|
-| Hub repo checkout (single source of truth) | VPS `~/opencode-central` |
+| Hub repo checkout (single source of truth) | VPS `~/agentfab` |
 | Compose project + `.env` | same directory, `infra/vps/.env` |
-| Session database, credentials, snapshots | named volume `opencode_opencode-data` |
+| Session database, credentials, snapshots | named volume `agentfab_opencode-data` |
 | Private project clones the agent works on | VPS `~/DEV`, mounted in the container at `/home/stefan/DEV` |
 | Server address | `<wg-ip>:4096`, published on the WireGuard address only |
 
@@ -46,13 +46,13 @@ uses the PAT once through a one-shot credential helper.
 
 ```bash
 # on the laptop; the PAT is typed, never echoed and never written to disk
-HUB_REPO=burn4science/opencode-openspec-multiagent
+HUB_REPO=burn4science/agentfab
 read -r -s -p 'GitHub PAT: ' PAT; echo
 
 # one clone with a one-shot credential helper; the helper dies with the process
 ssh vps-2nd-brain \
   "PAT='$PAT' git -c credential.helper='!f() { echo username=x-access-token; echo password=\$PAT; }; f' \
-     clone https://github.com/$HUB_REPO.git ~/opencode-central"
+     clone https://github.com/$HUB_REPO.git ~/agentfab"
 
 unset PAT
 ```
@@ -73,7 +73,7 @@ How the token stays out of the durable places:
 Verify the remote carries no credential:
 
 ```bash
-ssh vps-2nd-brain 'git -C ~/opencode-central remote -v'
+ssh vps-2nd-brain 'git -C ~/agentfab remote -v'
 # expected: https://github.com/burn4science/opencode-openspec-multiagent.git (no token)
 ```
 
@@ -96,7 +96,7 @@ umask 077 && install -m 600 /dev/stdin ~/.cache/opencode-deploy.pat
 PAT=$(cat ~/.cache/opencode-deploy.pat)
 ssh vps-2nd-brain \
   "PAT='$PAT' git -c credential.helper='!f() { echo username=x-access-token; echo password=\$PAT; }; f' \
-     clone https://github.com/$HUB_REPO.git ~/opencode-central"
+     clone https://github.com/$HUB_REPO.git ~/agentfab"
 unset PAT
 
 # once GITHUB_PAT is in infra/vps/.env (section 1.2), shred the staged copy
@@ -110,7 +110,7 @@ Never put the literal token on a command line, in a `KEY=VALUE` argument, or in
 ### 1.2 Create the environment file
 
 ```bash
-ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps \
+ssh vps-2nd-brain 'cd ~/agentfab/infra/vps \
   && install -m 600 .env.example .env \
   && printf "OPENCODE_PASSWORD=%s\n" "$(openssl rand -base64 32)" >> .env'
 ```
@@ -123,7 +123,7 @@ values with `ssh ... "umask 077; sed -i ..."`). Required keys:
 | `OPENCODE_TAG` | pinned image version, no leading `v` (matches the clients) |
 | `OPENCODE_WG_IP` | WireGuard address of the VPS, for example `192.168.178.207` |
 | `OPENCODE_PORT` | host port, default `4096` |
-| `OPENCODE_REPO_DIR` | absolute path of the checkout, e.g. `/home/<user>/opencode-central` |
+| `OPENCODE_REPO_DIR` | absolute path of the checkout, e.g. `/home/<user>/agentfab` |
 | `OPENCODE_WORKSPACE_DIR` | absolute host path of the workspace, convention `~/DEV` |
 | `OPENCODE_WORKSPACE_TARGET` | container mount path, default `/home/stefan/DEV`; must match the laptop's project root so sessions line up |
 | `OPENCODE_GIT_NAME` / `OPENCODE_GIT_EMAIL` | identity for the agent's commits |
@@ -139,19 +139,19 @@ values with `ssh ... "umask 077; sed -i ..."`). Required keys:
 
 ```bash
 ssh vps-2nd-brain 'mkdir -p ~/DEV'
-ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps && docker compose up -d --build'
+ssh vps-2nd-brain 'cd ~/agentfab/infra/vps && docker compose up -d --build'
 ```
 
 ### 1.4 Verify
 
 ```bash
 # health, from a VPN client (the password is read on the VPS, never printed here)
-ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps \
+ssh vps-2nd-brain 'cd ~/agentfab/infra/vps \
   && curl -fsS -u "opencode:$(sed -n "s/^OPENCODE_PASSWORD=//p" .env)" \
      "http://$(sed -n "s/^OPENCODE_WG_IP=//p" .env):$(sed -n "s/^OPENCODE_PORT=//p" .env)/api/info"'
 
 # docker health state
-ssh vps-2nd-brain 'docker inspect -f "{{.State.Health.Status}}" opencode-server'
+ssh vps-2nd-brain 'docker inspect -f "{{.State.Health.Status}}" agentfab-server'
 ```
 
 Expected: the `/api/info` call prints JSON starting with `{"version":"<OPENCODE_TAG>"`,
@@ -231,7 +231,7 @@ ssh vps-2nd-brain 'du -sh ~/opencode-migration; ls ~/opencode-migration | head'
 
 ```bash
 # --- on the VPS ---
-cd ~/opencode-central/infra/vps
+cd ~/agentfab/infra/vps
 ./migrate.sh
 ```
 
@@ -246,7 +246,7 @@ Verify the rehearsal before committing:
 ```bash
 # from a VPN client: the rehearsal is stopped after verification, so read the
 # printed session list, or restart it to browse:
-#   docker compose -p opencode-rehearsal-<pid> --env-file .env up -d
+#   docker compose -p agentfab-rehearsal-<pid> --env-file .env up -d
 ```
 
 A rehearsal that fails, or a prompt you decline, aborts with the real data
@@ -263,7 +263,7 @@ automatically. Just re-run stage 1.
 
 ```bash
 # --- on the VPS, after the rehearsal looked right ---
-cd ~/opencode-central/infra/vps
+cd ~/agentfab/infra/vps
 ./migrate.sh --commit
 ```
 
@@ -313,8 +313,16 @@ restoring: it was never changed. See section 6.
 
 ### 2.1 Private laptop (TUI)
 
+The daily client is the `fab` alias (defined once in `~/.zshrc`):
+
 ```bash
-# the password comes from the host environment, never from the argument list
+alias fab='OPENCODE_PASSWORD="$(ssh vps-2nd-brain "grep ^OPENCODE_PASSWORD= ~/agentfab/infra/vps/.env" | cut -d= -f2-)" opencode --server http://192.168.178.207:4096'
+```
+
+It fetches the password from the VPS at invocation, so nothing is stored on the
+laptop, then starts the TUI against the central server. Without the alias:
+
+```bash
 export OPENCODE_PASSWORD="$(...)"      # your usual secret source
 opencode --server http://<wg-ip>:4096
 ```
@@ -327,7 +335,7 @@ Local sessions still work without `--server`, but they do not roam.
    must cover the home network and VPN transfer ranges only (see section 4).
 2. On the VPS, print a pairing link:
    ```bash
-   ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps && docker compose exec opencode \
+   ssh vps-2nd-brain 'cd ~/agentfab/infra/vps && docker compose exec opencode \
      opencode pair --url "http://<wg-ip>:4096"'
    ```
 3. Open the link in Safari with WireGuard active. The web UI loads signed in.
@@ -341,13 +349,13 @@ The server pins `OPENCODE_TAG`; clients auto-update, so upgrade them together.
 
 ```bash
 # 1. update the repo checkout the server mounts (config, agents, skills)
-ssh vps-2nd-brain 'git -C ~/opencode-central pull --ff-only'
+ssh vps-2nd-brain 'git -C ~/agentfab pull --ff-only'
 # 2. bump the pin
-ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps && sed -i "s/^OPENCODE_TAG=.*/OPENCODE_TAG=<new>/" .env'
+ssh vps-2nd-brain 'cd ~/agentfab/infra/vps && sed -i "s/^OPENCODE_TAG=.*/OPENCODE_TAG=<new>/" .env'
 # 3. pull the new base image and rebuild, then replace the container
-ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps && docker compose up -d --build'
+ssh vps-2nd-brain 'cd ~/agentfab/infra/vps && docker compose up -d --build'
 # 4. verify health and that sessions survived
-ssh vps-2nd-brain 'docker inspect -f "{{.State.Health.Status}}" opencode-server'
+ssh vps-2nd-brain 'docker inspect -f "{{.State.Health.Status}}" agentfab-server'
 ```
 
 Update the laptop client (`opencode upgrade`) in the same session. Sessions live
@@ -376,15 +384,15 @@ the central server (web UI or a client pointed at it), never as a local clone.
 | Connection refused from a VPN client | `docker compose ps`; is the port bound to `OPENCODE_WG_IP`? `ss -tlnp \| grep <port>` on the VPS |
 | Port bound to `0.0.0.0` | `OPENCODE_WG_IP` is empty in `.env`; compose refuses to start without it |
 | HTTP 401 | `OPENCODE_PASSWORD` differs between `.env` and the client |
-| Container unhealthy | `docker logs opencode-server`; the health check calls `/api/info` with the password from the container environment |
+| Container unhealthy | `docker logs agentfab-server`; the health check calls `/api/info` with the password from the container environment |
 | Push fails with an auth error | `GITHUB_PAT` missing or expired; local commits still work, nothing is lost |
 | MCP server `failed` | `docker compose exec opencode <binary> --version` for `codegraph`, `uvx` |
 
 ## 6. Rollback
 
-1. `ssh vps-2nd-brain 'cd ~/opencode-central/infra/vps && docker compose down'`
+1. `ssh vps-2nd-brain 'cd ~/agentfab/infra/vps && docker compose down'`
 2. The laptop's data directory was never modified if the archive step is still pending; if it was archived, move it back
-3. Optional: `docker volume rm opencode_opencode-data` and delete `~/opencode-central`.
+3. Optional: `docker volume rm agentfab_opencode-data` and delete `~/agentfab`.
 
 The laptop's own data directory and the pre-change config backup
 (`~/.local/state/opencode-backups/pre-centralize-*`) restore the previous world;

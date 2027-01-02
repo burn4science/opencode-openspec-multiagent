@@ -28,12 +28,12 @@ STAGING="${STAGING:-$HOME/opencode-migration}"
 INCLUSION_FILE="${INCLUSION_FILE:-$HERE/private-dirs.txt}"
 PRIVATE_MATCH="${PRIVATE_MATCH:-$HERE/private-match.sh}"
 
-PROJECT_BASE=opencode-rehearsal
+PROJECT_BASE=agentfab-rehearsal
 # Per-run project name: a rehearsal volume is bound to the process that made it,
 # so a crashed run can only ever leave a garbage volume that no other run (and
 # no --commit) can name.
 PROJECT="$PROJECT_BASE-$$"
-REAL_VOLUME=opencode_opencode-data
+REAL_VOLUME=agentfab_opencode-data
 REHEARSAL_CONTAINER="$PROJECT_BASE-server-$$"
 STAGE_PORT=4097
 # Written by stage 1 only after the private-only assertion passes; --commit
@@ -289,7 +289,7 @@ if $COMMIT; then
   log "starting the real server"
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d >/dev/null
 
-  if ! wait_healthy opencode-server; then
+  if ! wait_healthy agentfab-server; then
     log "real server did not become healthy; the rehearsal volume is kept, staging is kept"
     die "health check failed after the copy"
   fi

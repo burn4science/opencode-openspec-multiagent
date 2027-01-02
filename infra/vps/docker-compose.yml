@@ -9,7 +9,7 @@
 # forwarding, no TLS, and no relay: the tunnel provides both the encryption and
 # the reachability boundary, and Basic auth guards the API.
 
-name: opencode
+name: agentfab
 
 services:
   opencode:
@@ -17,8 +17,8 @@ services:
       context: .
       args:
         OPENCODE_TAG: ${OPENCODE_TAG:?set OPENCODE_TAG in .env}
-    image: opencode-server:${OPENCODE_TAG:?set OPENCODE_TAG in .env}
-    container_name: ${OPENCODE_CONTAINER_NAME:-opencode-server}
+    image: agentfab-server:${OPENCODE_TAG:?set OPENCODE_TAG in .env}
+    container_name: ${OPENCODE_CONTAINER_NAME:-agentfab-server}
     restart: unless-stopped
     command: ["serve", "--hostname", "0.0.0.0", "--port", "4096"]
     environment:

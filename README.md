@@ -1,6 +1,6 @@
-# OpenCode + OpenSpec + Multi-Agent
+# Agentfab
 
-> My multi-agent coding harness: an OpenCode multi-agent team that executes the OpenSpec workflow, guided by specialized skills.
+> My multi-agent coding harness: an OpenCode + OpenSpec multi-agent team that executes the OpenSpec workflow, guided by specialized skills. The daily client is the `fab` alias.
 
 > **Built for OpenCode V2.** This harness targets the current OpenCode V2 agent layout and the latest `openspec` CLI (2.x). V1 setups are not supported. Concrete versions in [Setup](#setup-on-a-new-machine).
 
@@ -85,7 +85,7 @@ The `openspec-*` skills are essential here: they are the workflow phases themsel
 ### Installation
 
 ```bash
-git clone git@github.com:burn4science/opencode-openspec-multiagent.git ~/.agents
+git clone git@github.com:burn4science/agentfab.git ~/.agents
 ~/.agents/scripts/install.sh
 ```
 
@@ -142,7 +142,7 @@ migration, pairing, upgrade and rollback are documented in
 | `agents-vibe/` | The same agents as TOML files, for the Mistral Vibe app, which reads TOML instead of Markdown frontmatter. One file per agent. |
 | `skills/*/SKILL.md` | The installed skills, one folder per skill, each with a `SKILL.md`. |
 | `opencode/` | The OpenCode binding: `opencode.json`, `cli.json`, custom plugins and the plugin dependency manifests. Versioned here, installed by `install.sh`. |
-| `infra/vps/` | Central server: `docker-compose.yml`, `Dockerfile`, `.env.example`, `runbook.md`. |
+| `infra/vps/` | Central server (Agentfab): `docker-compose.yml`, `Dockerfile`, `.env.example`, `runbook.md`. |
 | `adapters/hermes/` | Documented placeholder for a Hermes harness adapter. |
 | `scripts/install.sh` | The symlink installer described above, with its tests in `scripts/tests/`. |
 | `.env.example` | The environment-variable names the config references. Values never live here. |
@@ -224,4 +224,4 @@ Three ways to add a skill:
 
 ## Credits
 
-Based on [How I Write Software With LLMs](https://www.stavros.io/posts/how-i-write-software-with-llms/) by Stavros Korokithakis. Forked from [pbarvinko/opencode-openspec-multiagent](https://github.com/pbarvinko/opencode-openspec-multiagent).
+Based on [How I Write Software With LLMs](https://www.stavros.io/posts/how-i-write-software-with-llms/) by Stavros Korokithakis. Forked from [pbarvinko/opencode-openspec-multiagent](https://github.com/pbarvinko/opencode-openspec-multiagent) (the original project; this repo is now Agentfab).

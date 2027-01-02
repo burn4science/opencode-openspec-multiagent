@@ -95,7 +95,7 @@ case "$1" in
       *" up "*)
         # the rehearsal project creates its own volume
         case "$*" in
-          *opencode-rehearsal*) touch_vol "${PROJECT_HINT}_opencode-data" ;;
+          *agentfab-rehearsal*) touch_vol "${PROJECT_HINT}_opencode-data" ;;
         esac
         ;;
     esac
@@ -174,7 +174,7 @@ interrupt_and_assert_no_promotion() {
     || fail "$label: refusal names the missing verification" "$out"
   local real_copies=0
   if [ -f "$dir/state/copies.log" ]; then
-    real_copies=$(grep -c 'copy -> opencode_opencode-data$' "$dir/state/copies.log" || true)
+    real_copies=$(grep -c 'copy -> agentfab_opencode-data$' "$dir/state/copies.log" || true)
   fi
   [ "${real_copies:-0}" -eq 0 ] \
     && pass "$label: the real data volume was never written" \
@@ -190,7 +190,7 @@ test_verified_state_written_by_successful_rehearsal() {
   # Drive only the state-file writer through the documented CLI surface is not
   # possible without Docker, so assert the writer contract directly: the
   # function names the volume and the count, and the file is 600.
-  local vol="opencode-rehearsal-999_opencode-data"
+  local vol="agentfab-rehearsal-999_opencode-data"
   bash -c '
     set -euo pipefail
     source <(sed -n "/^write_verified_state()/,/^}/p" "$1")
@@ -219,7 +219,7 @@ test_tampered_or_missing_state_refused() {
     || fail "empty state file is refused" "exit $status"
 
   # names a volume that does not exist
-  printf 'volume=opencode-rehearsal-1_opencode-data\npid=1\ntimestamp=x\nsessions=5\n' \
+  printf 'volume=agentfab-rehearsal-1_opencode-data\npid=1\ntimestamp=x\nsessions=5\n' \
     >"$dir/verified"
   out=$(FAKE_MODE=ok run_script "$dir" --commit 2>&1)
   status=$?
@@ -242,25 +242,25 @@ test_tampered_or_missing_state_refused() {
 test_orphan_sweep_removes_previous_runs() {
   local dir="$WORKSPACE/sweep"
   make_env "$dir"
-  : >"$dir/state/volumes/opencode-rehearsal-11_opencode-data"
-  : >"$dir/state/volumes/opencode-rehearsal-22_opencode-data"
-  : >"$dir/state/volumes/opencode_opencode-data"
+  : >"$dir/state/volumes/agentfab-rehearsal-11_opencode-data"
+  : >"$dir/state/volumes/agentfab-rehearsal-22_opencode-data"
+  : >"$dir/state/volumes/agentfab_opencode-data"
   # run only the sweep helper, with the fake docker reachable
   PATH="$FAKEBIN:$PATH" FAKE_STATE="$dir/state" bash -c '
     set -uo pipefail
-    PROJECT_BASE=opencode-rehearsal
+    PROJECT_BASE=agentfab-rehearsal
     PROJECT="$PROJECT_BASE-$$"
     log() { printf "%s\n" "$*"; }
     rehearsal_volume() { printf "%s_opencode-data" "$PROJECT"; }
     source <(sed -n "/^sweep_orphan_rehearsals()/,/^}/p" "$1")
     sweep_orphan_rehearsals
   ' _ "$SCRIPT" >"$dir/sweep.out" 2>&1
-  [ ! -f "$dir/state/volumes/opencode-rehearsal-11_opencode-data" ] &&
-    [ ! -f "$dir/state/volumes/opencode-rehearsal-22_opencode-data" ] \
+  [ ! -f "$dir/state/volumes/agentfab-rehearsal-11_opencode-data" ] &&
+    [ ! -f "$dir/state/volumes/agentfab-rehearsal-22_opencode-data" ] \
     && pass "orphan rehearsal volumes from crashed runs are swept" \
     || fail "orphan rehearsal volumes from crashed runs are swept" \
       "$(ls "$dir/state/volumes") / $(cat "$dir/sweep.out" 2>/dev/null)"
-  [ -f "$dir/state/volumes/opencode_opencode-data" ] \
+  [ -f "$dir/state/volumes/agentfab_opencode-data" ] \
     && pass "the sweep never touches the real data volume" \
     || fail "the sweep never touches the real data volume"
 }

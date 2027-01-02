@@ -30,7 +30,7 @@
 #
 # Build from infra/vps with:
 #
-#   docker build -t opencode-server:<tag> --build-arg OPENCODE_TAG=<tag> .
+#   docker build -t agentfab-server:<tag> --build-arg OPENCODE_TAG=<tag> .
 ARG OPENCODE_TAG=2.7.0
 FROM ghcr.io/anomalyco/opencode:${OPENCODE_TAG} AS upstream
 
